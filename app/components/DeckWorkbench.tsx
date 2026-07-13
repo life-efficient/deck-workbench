@@ -6,7 +6,7 @@ import { Check, Download, Maximize2, Palette, X, ChevronLeft, ChevronRight } fro
 import PptxGenJS from "pptxgenjs";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { SlideRatio, type SlideData } from "./SlideCanvas";
+import { SlidePlayback, SlideRatio, type SlideData } from "./SlideCanvas";
 import Intro, { slideData as introData } from "../../intro";
 import Outro, { slideData as outroData } from "../../outro";
 
@@ -54,19 +54,31 @@ export function DeckWorkbench() {
   const [slidePath, setSlidePath] = useState(introSlide.path);
   const slide = allSlides.find(item => item.path === slidePath) ?? introSlide;
   const [fullscreen, setFullscreen] = useState(false);
+  const [buildStep, setBuildStep] = useState(0);
+  const [buildMax, setBuildMax] = useState(0);
+  const [enterAtEnd, setEnterAtEnd] = useState(false);
   const [palette, setPalette] = useState<(typeof palettes)[number]>("paper");
   const [typography, setTypography] = useState<(typeof typographySets)[number]>("modern");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const SlideComponent = slide?.component;
 
-  function selectSection(next: Section) { setSectionPath(next.path); setSlidePath(next.slides[0]?.path ?? ""); }
-  function move(delta: number) { const index = allSlides.findIndex(item => item.path === slide?.path); const next = allSlides[index + delta]; if (!next) return; setSlidePath(next.path); const parent = sections.find(item => item.slides.some(candidate => candidate.path === next.path)); if (parent) setSectionPath(parent.path); }
+  function resetBuild(fromEnd = false) { setBuildStep(0); setBuildMax(0); setEnterAtEnd(fromEnd); }
+  function selectSection(next: Section) { setSectionPath(next.path); setSlidePath(next.slides[0]?.path ?? ""); resetBuild(); }
+  function move(delta: number) { const index = allSlides.findIndex(item => item.path === slide?.path); const next = allSlides[index + delta]; if (!next) return; setSlidePath(next.path); resetBuild(delta < 0); const parent = sections.find(item => item.slides.some(candidate => candidate.path === next.path)); if (parent) setSectionPath(parent.path); }
+  function advance(direction: 1 | -1) {
+    if (direction > 0 && buildStep < buildMax) { setBuildStep(step => step + 1); setEnterAtEnd(false); return; }
+    if (direction < 0 && buildStep > 0) { setBuildStep(step => step - 1); setEnterAtEnd(false); return; }
+    move(direction);
+  }
+  function openPresentation() { resetBuild(); setFullscreen(true); }
+
+  useEffect(() => { if (enterAtEnd) setBuildStep(buildMax); }, [buildMax, enterAtEnd]);
 
   useEffect(() => {
     function keys(event: KeyboardEvent) {
       if (event.key === "Escape") setFullscreen(false);
-      if (fullscreen && ["ArrowRight", "PageDown", " "].includes(event.key)) { event.preventDefault(); move(1); }
-      if (fullscreen && ["ArrowLeft", "PageUp"].includes(event.key)) { event.preventDefault(); move(-1); }
+      if (fullscreen && ["ArrowRight", "PageDown", " "].includes(event.key)) { event.preventDefault(); advance(1); }
+      if (fullscreen && ["ArrowLeft", "PageUp"].includes(event.key)) { event.preventDefault(); advance(-1); }
     }
     window.addEventListener("keydown", keys); return () => window.removeEventListener("keydown", keys);
   });
@@ -89,10 +101,10 @@ export function DeckWorkbench() {
     <div className="columns">
       <section className="column canonical-column"><div className="column-head"><span>Canonical agenda</span></div><div className="canonical-scroll">{sections.map(item => <article key={item.path} className={`canonical-section ${item.path === section?.path ? "active" : ""}`} onClick={() => selectSection(item)}><ReactMarkdown remarkPlugins={[remarkGfm]}>{item.markdown}</ReactMarkdown></article>)}</div></section>
       <section className="column notes-column"><div className="column-head"><span>Section {section?.number} · Slide notes</span></div><div className="notes-scroll"><nav className="slide-list"><button className={`slide-row ${introSlide.path === slide?.path ? "active" : ""}`} onClick={() => setSlidePath(introSlide.path)}><span>1</span><strong>{introSlide.title}</strong></button>{section?.slides.map(item => <button key={item.path} className={`slide-row ${item.path === slide?.path ? "active" : ""}`} onClick={() => setSlidePath(item.path)}><span>{item.global}</span><strong>{item.title}</strong></button>)}<button className={`slide-row ${outroSlide.path === slide?.path ? "active" : ""}`} onClick={() => setSlidePath(outroSlide.path)}><span>{outroSlide.global}</span><strong>{outroSlide.title}</strong></button></nav>{slide?.notes && <div className="slide-notes"><ReactMarkdown remarkPlugins={[remarkGfm]}>{slide.notes}</ReactMarkdown></div>}</div></section>
-      <section className="column deck-column"><div className="column-head"><span>Slide {slide?.global} of {allSlides.length}</span></div><div className="deck-panel"><div className="stage" onDoubleClick={() => setFullscreen(true)}>{SlideComponent && <SlideRatio><SlideComponent /></SlideRatio>}</div><div className="thumbs">{[introSlide, ...(section?.slides ?? []), outroSlide].map(item => { const Thumb = item.component; return <button key={item.path} className={`thumb ${item.path === slide?.path ? "active" : ""}`} onClick={() => setSlidePath(item.path)} aria-label={`Slide ${item.global}: ${item.title}`}><div className="thumb-frame"><SlideRatio><Thumb /></SlideRatio></div><span>{item.global}</span></button>; })}</div></div></section>
+      <section className="column deck-column"><div className="column-head"><span>Slide {slide?.global} of {allSlides.length}</span></div><div className="deck-panel"><div className="stage" onDoubleClick={openPresentation}>{SlideComponent && <SlideRatio><SlideComponent /></SlideRatio>}</div><div className="thumbs">{[introSlide, ...(section?.slides ?? []), outroSlide].map(item => { const Thumb = item.component; return <button key={item.path} className={`thumb ${item.path === slide?.path ? "active" : ""}`} onClick={() => setSlidePath(item.path)} aria-label={`Slide ${item.global}: ${item.title}`}><div className="thumb-frame"><SlideRatio><Thumb /></SlideRatio></div><span>{item.global}</span></button>; })}</div></div></section>
     </div>
-    <div className="floating-actions"><button onClick={() => setSettingsOpen(true)} title="Deck style" aria-label="Deck style"><Palette size={17} /></button><button onClick={() => setFullscreen(true)} title="Present" aria-label="Present"><Maximize2 size={17} /></button><button onClick={exportPowerPoint} title="Export PowerPoint" aria-label="Export PowerPoint"><Download size={17} /></button></div>
+    <div className="floating-actions"><button onClick={() => setSettingsOpen(true)} title="Deck style" aria-label="Deck style"><Palette size={17} /></button><button onClick={openPresentation} title="Present" aria-label="Present"><Maximize2 size={17} /></button><button onClick={exportPowerPoint} title="Export PowerPoint" aria-label="Export PowerPoint"><Download size={17} /></button></div>
     {settingsOpen && <div className="modal-backdrop" onClick={() => setSettingsOpen(false)}><div className="style-modal" role="dialog" aria-modal="true" aria-label="Deck style settings" onClick={event => event.stopPropagation()}><div className="modal-head"><h2>Deck style</h2><button onClick={() => setSettingsOpen(false)} aria-label="Close deck style"><X size={18} /></button></div><div className="setting-group"><h3>Color palette</h3><div className="option-grid">{palettes.map(option => <button key={option} className={palette === option ? "selected" : ""} onClick={() => setPalette(option)}><span className={`palette-swatch ${option}`} /><span>{option}</span>{palette === option && <Check size={15} />}</button>)}</div></div><div className="setting-group"><h3>Typography</h3><div className="option-grid typography-options">{typographySets.map(option => <button key={option} className={typography === option ? "selected" : ""} onClick={() => setTypography(option)}><span className={`type-sample ${option}`}>Aa</span><span>{option}</span>{typography === option && <Check size={15} />}</button>)}</div></div></div></div>}
-    {fullscreen && SlideComponent && <div className="fullscreen"><SlideRatio><SlideComponent /></SlideRatio><div className="fs-controls"><button className="fs-close" onClick={() => setFullscreen(false)} aria-label="Exit presentation"><X /></button><button className="fs-prev" onClick={() => move(-1)} aria-label="Previous slide"><ChevronLeft /></button><button className="fs-next" onClick={() => move(1)} aria-label="Next slide"><ChevronRight /></button></div></div>}
+    {fullscreen && SlideComponent && <div className="fullscreen"><SlidePlayback enabled step={buildStep} onMaxStepChange={step => setBuildMax(current => Math.max(current, step))}><SlideRatio><SlideComponent /></SlideRatio></SlidePlayback><div className="fs-controls"><button className="fs-close" onClick={() => setFullscreen(false)} aria-label="Exit presentation"><X /></button><button className="fs-prev" onClick={() => advance(-1)} aria-label="Previous part"><ChevronLeft /></button><button className="fs-next" onClick={() => advance(1)} aria-label="Next part"><ChevronRight /></button></div></div>}
   </main>;
 }

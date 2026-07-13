@@ -37,8 +37,17 @@ test("root-level cover and closing slides are part of the deck", async () => {
 test("fixed-ratio React slides, themes, and fullscreen controls are present", async () => {
   const [component, css] = await Promise.all([readFile(new URL("../app/components/DeckWorkbench.tsx", import.meta.url), "utf8"), readFile(new URL("../app/globals.css", import.meta.url), "utf8")]);
   assert.match(component, /event\.key === "Escape"/); assert.match(component, /ArrowRight/); assert.match(component, /react-markdown/); assert.match(component, /Deck style settings/);
+  assert.match(component, /buildStep < buildMax/); assert.match(component, /SlidePlayback enabled/); assert.match(component, /advance\(-1\)/);
   assert.match(css, /width:1600px/); assert.match(css, /height:900px/); assert.match(css, /transform-origin:top left/); assert.match(css, /container-type:size/); assert.match(css, /\.text-h1/); assert.match(css, /\.text-eyebrow/); assert.match(css, /\.text-b2/); assert.match(css, /data-deck-palette="ocean"/); assert.match(css, /data-deck-font="editorial"/);
   assert.match(css, /\.deck-panel \{[^}]*flex:1 1 auto/);
+  assert.match(css, /\.reveal-fragment\.is-hidden/);
+});
+
+test("shared layouts use numbered progressive reveal fragments", async () => {
+  const canvas = await readFile(new URL("../app/components/SlideCanvas.tsx", import.meta.url), "utf8");
+  assert.match(canvas, /export function Reveal/); assert.match(canvas, /PlaybackContext/);
+  assert.match(canvas, /ProcessSlide[\s\S]*Reveal step=\{index \+ 1\}/);
+  assert.match(canvas, /GridSlide[\s\S]*Reveal step=\{index \+ 1\}/);
 });
 
 test("first-week editorial deck contains 30 content slides plus cover and close", async () => {

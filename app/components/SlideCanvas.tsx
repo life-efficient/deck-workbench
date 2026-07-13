@@ -1,15 +1,34 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { cloneElement, createContext, isValidElement, useContext, useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
 
 export type SlideData = { kind: "section" | "content"; title: string; kicker?: string; bullets?: string[]; sectionTitle: string };
+
+type PlaybackState = { enabled: boolean; step: number; reportStep: (step: number) => void };
+const PlaybackContext = createContext<PlaybackState>({ enabled: false, step: Number.POSITIVE_INFINITY, reportStep: () => {} });
+
+export function SlidePlayback({ enabled, step, onMaxStepChange, children }: { enabled: boolean; step: number; onMaxStepChange: (step: number) => void; children: ReactNode }) {
+  return <PlaybackContext.Provider value={{ enabled, step, reportStep: onMaxStepChange }}>{children}</PlaybackContext.Provider>;
+}
+
+/** Preserve layout while revealing any slide element at a numbered build step. */
+export function Reveal({ step, children }: { step: number; children: ReactElement<{ className?: string; "aria-hidden"?: boolean }> }) {
+  const playback = useContext(PlaybackContext);
+  useEffect(() => { if (playback.enabled) playback.reportStep(step); }, [playback.enabled, playback.reportStep, step]);
+  const visible = !playback.enabled || playback.step >= step;
+  if (!isValidElement(children)) return children;
+  return cloneElement(children, {
+    className: `${children.props.className ?? ""} reveal-fragment ${visible ? "is-visible" : "is-hidden"}`.trim(),
+    "aria-hidden": !visible,
+  });
+}
 
 export function SectionSlide({ title, kicker }: { title: string; kicker: string }) {
   return <div className="slide-canvas bg-primary"><div className="text-eyebrow text-accent">{kicker}</div><h1 className="text-h1 text-primary">{title}</h1><div className="accent-rule" /><footer className="text-caption text-secondary"><span>Canonical AI Teaching Agenda</span><span>{kicker}</span></footer></div>;
 }
 
 export function ContentSlide({ title, bullets, sectionTitle }: { title: string; bullets: string[]; sectionTitle: string }) {
-  return <div className="slide-canvas bg-primary"><div className="text-eyebrow text-accent">{sectionTitle}</div><h2 className="text-h2 text-primary">{title}</h2><ul className="text-b2 text-primary">{bullets.slice(0, 6).map((bullet, index) => <li key={index}>{bullet}</li>)}</ul><footer className="text-caption text-secondary"><span>Canonical AI Teaching Agenda</span><span>{sectionTitle}</span></footer></div>;
+  return <div className="slide-canvas bg-primary"><div className="text-eyebrow text-accent">{sectionTitle}</div><h2 className="text-h2 text-primary">{title}</h2><ul className="text-b2 text-primary">{bullets.slice(0, 6).map((bullet, index) => <Reveal step={index + 1} key={index}><li>{bullet}</li></Reveal>)}</ul><footer className="text-caption text-secondary"><span>Canonical AI Teaching Agenda</span><span>{sectionTitle}</span></footer></div>;
 }
 
 const SLIDE_WIDTH = 1600;
@@ -57,19 +76,19 @@ export function StatementSlide({ section, title, statement, note }: { section: s
 }
 
 export function ProcessSlide({ section, title, steps, note }: { section: string; title: string; steps: string[]; note?: string }) {
-  return <Frame section={section} title={title} className="process-layout"><div className="process-row">{steps.map((step, index) => <div className="process-step" key={step}><span>{String(index + 1).padStart(2, "0")}</span><strong>{step}</strong></div>)}</div>{note && <p className="layout-note text-secondary">{note}</p>}</Frame>;
+  return <Frame section={section} title={title} className="process-layout"><div className="process-row">{steps.map((step, index) => <Reveal step={index + 1} key={step}><div className="process-step"><span>{String(index + 1).padStart(2, "0")}</span><strong>{step}</strong></div></Reveal>)}</div>{note && <p className="layout-note text-secondary">{note}</p>}</Frame>;
 }
 
 export function ComparisonSlide({ section, title, left, right, note }: { section: string; title: string; left: { title: string; items: string[] }; right: { title: string; items: string[] }; note?: string }) {
-  return <Frame section={section} title={title} className="comparison-layout"><div className="comparison-grid"><div><h3>{left.title}</h3>{left.items.map(item => <p key={item}>{item}</p>)}</div><div><h3>{right.title}</h3>{right.items.map(item => <p key={item}>{item}</p>)}</div></div>{note && <p className="layout-note text-secondary">{note}</p>}</Frame>;
+  return <Frame section={section} title={title} className="comparison-layout"><div className="comparison-grid"><Reveal step={1}><div><h3>{left.title}</h3>{left.items.map(item => <p key={item}>{item}</p>)}</div></Reveal><Reveal step={2}><div><h3>{right.title}</h3>{right.items.map(item => <p key={item}>{item}</p>)}</div></Reveal></div>{note && <p className="layout-note text-secondary">{note}</p>}</Frame>;
 }
 
 export function StackSlide({ section, title, layers, rail }: { section: string; title: string; layers: string[]; rail?: string }) {
-  return <Frame section={section} title={title} className="stack-layout"><div className="stack-wrap"><div className="stack-layers">{layers.map((layer, index) => <div key={layer} style={{ width: `${96 - index * (42 / Math.max(1, layers.length - 1))}%` }}><span>{layer}</span></div>)}</div>{rail && <aside>{rail}</aside>}</div></Frame>;
+  return <Frame section={section} title={title} className="stack-layout"><div className="stack-wrap"><div className="stack-layers">{layers.map((layer, index) => <Reveal step={index + 1} key={layer}><div style={{ width: `${96 - index * (42 / Math.max(1, layers.length - 1))}%` }}><span>{layer}</span></div></Reveal>)}</div>{rail && <aside>{rail}</aside>}</div></Frame>;
 }
 
 export function GridSlide({ section, title, items, note }: { section: string; title: string; items: { title: string; body: string }[]; note?: string }) {
-  return <Frame section={section} title={title} className="grid-layout"><div className="idea-grid">{items.map((item, index) => <div key={item.title}><span>{String(index + 1).padStart(2, "0")}</span><h3>{item.title}</h3><p>{item.body}</p></div>)}</div>{note && <p className="layout-note text-secondary">{note}</p>}</Frame>;
+  return <Frame section={section} title={title} className="grid-layout"><div className="idea-grid">{items.map((item, index) => <Reveal step={index + 1} key={item.title}><div><span>{String(index + 1).padStart(2, "0")}</span><h3>{item.title}</h3><p>{item.body}</p></div></Reveal>)}</div>{note && <p className="layout-note text-secondary">{note}</p>}</Frame>;
 }
 
 export function LoopSlide({ section, title, center, steps, checkpoint }: { section: string; title: string; center: string; steps: string[]; checkpoint?: string }) {
@@ -77,7 +96,7 @@ export function LoopSlide({ section, title, center, steps, checkpoint }: { secti
 }
 
 export function TimelineSlide({ section, title, events, branch }: { section: string; title: string; events: { date: string; title: string; detail: string }[]; branch?: string }) {
-  return <Frame section={section} title={title} className="timeline-layout"><div className="timeline">{events.map(event => <div className="timeline-event" key={event.date}><time>{event.date}</time><h3>{event.title}</h3><p>{event.detail}</p></div>)}</div>{branch && <div className="timeline-branch">{branch}</div>}</Frame>;
+  return <Frame section={section} title={title} className="timeline-layout"><div className="timeline">{events.map((event, index) => <Reveal step={index + 1} key={event.date}><div className="timeline-event"><time>{event.date}</time><h3>{event.title}</h3><p>{event.detail}</p></div></Reveal>)}</div>{branch && <Reveal step={events.length + 1}><div className="timeline-branch">{branch}</div></Reveal>}</Frame>;
 }
 
 export function StatSlide({ section, title, stat, label, breakdown, note }: { section: string; title: string; stat: string; label: string; breakdown: { value: string; label: string }[]; note?: string }) {
@@ -85,7 +104,7 @@ export function StatSlide({ section, title, stat, label, breakdown, note }: { se
 }
 
 export function LayersSlide({ section, title, layers, packageLabel }: { section: string; title: string; layers: { title: string; body: string }[]; packageLabel?: string }) {
-  return <Frame section={section} title={title} className="layers-layout"><div className="layer-list">{layers.map(layer => <div key={layer.title}><strong>{layer.title}</strong><span>{layer.body}</span></div>)}</div>{packageLabel && <div className="package-label">{packageLabel}</div>}</Frame>;
+  return <Frame section={section} title={title} className="layers-layout"><div className="layer-list">{layers.map((layer, index) => <Reveal step={index + 1} key={layer.title}><div><strong>{layer.title}</strong><span>{layer.body}</span></div></Reveal>)}</div>{packageLabel && <Reveal step={layers.length + 1}><div className="package-label">{packageLabel}</div></Reveal>}</Frame>;
 }
 
 export function RiskSlide({ section, title, levels, controls }: { section: string; title: string; levels: string[]; controls: string[] }) {
@@ -93,5 +112,5 @@ export function RiskSlide({ section, title, levels, controls }: { section: strin
 }
 
 export function DecisionSlide({ section, title, prompt, branches }: { section: string; title: string; prompt: string; branches: { label: string; route: string; caution: string }[] }) {
-  return <Frame section={section} title={title} className="decision-layout"><div className="decision-prompt">{prompt}</div><div className="decision-branches">{branches.map(branch => <div key={branch.label}><strong>{branch.label}</strong><span>{branch.route}</span><small>{branch.caution}</small></div>)}</div></Frame>;
+  return <Frame section={section} title={title} className="decision-layout"><div className="decision-prompt">{prompt}</div><div className="decision-branches">{branches.map((branch, index) => <Reveal step={index + 1} key={branch.label}><div><strong>{branch.label}</strong><span>{branch.route}</span><small>{branch.caution}</small></div></Reveal>)}</div></Frame>;
 }
