@@ -1,4 +1,6 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 export type SlideData = { kind: "section" | "content"; title: string; kicker?: string; bullets?: string[]; sectionTitle: string };
 
@@ -10,7 +12,41 @@ export function ContentSlide({ title, bullets, sectionTitle }: { title: string; 
   return <div className="slide-canvas bg-primary"><div className="text-eyebrow text-accent">{sectionTitle}</div><h2 className="text-h2 text-primary">{title}</h2><ul className="text-b2 text-primary">{bullets.slice(0, 6).map((bullet, index) => <li key={index}>{bullet}</li>)}</ul><footer className="text-caption text-secondary"><span>Canonical AI Teaching Agenda</span><span>{sectionTitle}</span></footer></div>;
 }
 
-export function SlideRatio({ children }: { children: ReactNode }) { return <div className="ratio-box"><div className="slide-scale">{children}</div></div>; }
+const SLIDE_WIDTH = 1600;
+const SLIDE_HEIGHT = 900;
+
+/**
+ * Every slide is authored on one fixed 1600 x 900 coordinate system. The
+ * viewport only scales that finished surface; it never causes the layout to
+ * reflow. This keeps the stage, thumbnails and presentation view identical.
+ */
+export function SlideRatio({ children, className = "" }: { children: ReactNode; className?: string }) {
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(0);
+
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+
+    const resize = () => {
+      const { width, height } = viewport.getBoundingClientRect();
+      setScale(Math.min(width / SLIDE_WIDTH, height / SLIDE_HEIGHT));
+    };
+    resize();
+    const observer = new ResizeObserver(resize);
+    observer.observe(viewport);
+    return () => observer.disconnect();
+  }, []);
+
+  return <div ref={viewportRef} className={`slide-viewport ${className}`}>
+    <div
+      className="slide-frame"
+      style={{ width: SLIDE_WIDTH * scale, height: SLIDE_HEIGHT * scale }}
+    >
+      <div className="slide-fixed" style={{ transform: `scale(${scale})` }}>{children}</div>
+    </div>
+  </div>;
+}
 
 function Frame({ section, title, children, className = "" }: { section: string; title: string; children: ReactNode; className?: string }) {
   return <div className={`slide-canvas bg-primary editorial-slide ${className}`}><div className="text-eyebrow text-accent">{section}</div><h2 className="editorial-title text-primary">{title}</h2>{children}<footer className="text-caption text-secondary"><span>Applied Ethical AI</span><span>{section}</span></footer></div>;
@@ -29,7 +65,7 @@ export function ComparisonSlide({ section, title, left, right, note }: { section
 }
 
 export function StackSlide({ section, title, layers, rail }: { section: string; title: string; layers: string[]; rail?: string }) {
-  return <Frame section={section} title={title} className="stack-layout"><div className="stack-wrap"><div className="stack-layers">{layers.map((layer, index) => <div key={layer} style={{ width: `${54 + index * (42 / Math.max(1, layers.length - 1))}%` }}><span>{layer}</span></div>)}</div>{rail && <aside>{rail}</aside>}</div></Frame>;
+  return <Frame section={section} title={title} className="stack-layout"><div className="stack-wrap"><div className="stack-layers">{layers.map((layer, index) => <div key={layer} style={{ width: `${96 - index * (42 / Math.max(1, layers.length - 1))}%` }}><span>{layer}</span></div>)}</div>{rail && <aside>{rail}</aside>}</div></Frame>;
 }
 
 export function GridSlide({ section, title, items, note }: { section: string; title: string; items: { title: string; body: string }[]; note?: string }) {

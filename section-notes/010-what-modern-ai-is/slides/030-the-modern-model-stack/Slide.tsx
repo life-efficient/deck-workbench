@@ -2,27 +2,34 @@ import { StackSlide, type SlideData } from "../../../../app/components/SlideCanv
 
 export const slideData: SlideData = {
   "kind": "content",
-  "title": "The modern model stack",
+  "title": "The modern AI stack",
   "bullets": [
-    "Neural-network model",
-    "Transformer",
-    "Large language model",
-    "Multimodal capability",
-    "Text · image · audio · video · code"
+    "Artificial intelligence",
+    "Machine learning",
+    "Neural networks",
+    "Deep learning",
+    "Transformers",
+    "Large language models",
+    "Agents",
+    "Harnesses"
   ],
   "sectionTitle": "1 · What modern AI is"
 };
 
 const props = {
   "section": "1 · What modern AI is",
-  "title": "The modern model stack",
+  "title": "The modern AI stack",
   "layers": [
-    "Neural-network model",
-    "Transformer",
-    "Large language model",
-    "Multimodal capability"
+    "Artificial intelligence",
+    "Machine learning",
+    "Neural networks",
+    "Deep learning",
+    "Transformers",
+    "Large language models",
+    "Agents",
+    "Harnesses"
   ],
-  "rail": "Text · image · audio · video · code"
+  "rail": "Each layer builds on the capability below it"
 };
 
 export default function Slide() { return <StackSlide {...props} />; }

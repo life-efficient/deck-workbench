@@ -2,7 +2,7 @@ import { ComparisonSlide, type SlideData } from "../../../../app/components/Slid
 
 export const slideData: SlideData = {
   "kind": "content",
-  "title": "When rules are hard to write, systems learn",
+  "title": "What is machine learning?",
   "bullets": [
     "Ordinary programming",
     "Humans specify the rules",
@@ -17,7 +17,7 @@ export const slideData: SlideData = {
 
 const props = {
   "section": "1 · What modern AI is",
-  "title": "When rules are hard to write, systems learn",
+  "title": "What is machine learning?",
   "left": {
     "title": "Ordinary programming",
     "items": [
@@ -28,11 +28,11 @@ const props = {
   "right": {
     "title": "Machine learning",
     "items": [
-      "Examples shape a model",
+      "The system learns from examples",
       "Input + learned model → output"
     ]
   },
-  "note": "Ask whose examples shaped the model—and which errors they contain."
+  "note": "Machine learning is useful when it is difficult to write the step-by-step rules for how humans perform a task."
 };
 
 export default function Slide() { return <ComparisonSlide {...props} />; }

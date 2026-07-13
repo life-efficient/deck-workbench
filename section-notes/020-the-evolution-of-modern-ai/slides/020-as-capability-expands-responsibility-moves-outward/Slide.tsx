@@ -2,7 +2,7 @@ import { GridSlide, type SlideData } from "../../../../app/components/SlideCanva
 
 export const slideData: SlideData = {
   "kind": "content",
-  "title": "As capability expands, responsibility moves outward",
+  "title": "Responsibility across the AI stack",
   "bullets": [
     "Data",
     "Who is represented—and omitted?",
@@ -18,7 +18,7 @@ export const slideData: SlideData = {
 
 const props = {
   "section": "2 · The evolution of modern AI",
-  "title": "As capability expands, responsibility moves outward",
+  "title": "Responsibility across the AI stack",
   "items": [
     {
       "title": "Data",

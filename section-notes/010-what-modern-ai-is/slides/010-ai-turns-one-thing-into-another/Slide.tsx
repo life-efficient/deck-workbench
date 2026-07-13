@@ -2,7 +2,7 @@ import { ProcessSlide, type SlideData } from "../../../../app/components/SlideCa
 
 export const slideData: SlideData = {
   "kind": "content",
-  "title": "AI turns one thing into another",
+  "title": "What is a model?",
   "bullets": [
     "Image → classification",
     "Prompt → response",
@@ -15,14 +15,14 @@ export const slideData: SlideData = {
 
 const props = {
   "section": "1 · What modern AI is",
-  "title": "AI turns one thing into another",
+  "title": "What is a model?",
   "steps": [
     "Image → classification",
     "Prompt → response",
     "Prompt → image",
     "Metrics → valuation"
   ],
-  "note": "A model is the part of the system that transforms an input into an output."
+  "note": "A model is the part of an AI system that turns an input into an output. Inputs and outputs are ultimately represented as numbers."
 };
 
 export default function Slide() { return <ProcessSlide {...props} />; }

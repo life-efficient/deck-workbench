@@ -2,7 +2,7 @@ import { ComparisonSlide, type SlideData } from "../../../../app/components/Slid
 
 export const slideData: SlideData = {
   "kind": "content",
-  "title": "A response is not an agent",
+  "title": "What is an agent?",
   "bullets": [
     "LLM response",
     "Prompt",
@@ -18,7 +18,7 @@ export const slideData: SlideData = {
 
 const props = {
   "section": "1 · What modern AI is",
-  "title": "A response is not an agent",
+  "title": "What is an agent?",
   "left": {
     "title": "LLM response",
     "items": [

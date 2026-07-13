@@ -2,7 +2,7 @@ import { TimelineSlide, type SlideData } from "../../../../app/components/SlideC
 
 export const slideData: SlideData = {
   "kind": "content",
-  "title": "Four breakthroughs made today’s systems possible",
+  "title": "How modern AI developed",
   "bullets": [
     "2009–12",
     "Measurable learning",
@@ -18,7 +18,7 @@ export const slideData: SlideData = {
 
 const props = {
   "section": "2 · The evolution of modern AI",
-  "title": "Four breakthroughs made today’s systems possible",
+  "title": "How modern AI developed",
   "events": [
     {
       "date": "2009–12",

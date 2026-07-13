@@ -24,16 +24,31 @@ test("hierarchical filesystem uses sparse ordering and React slides", async () =
   assert.match(component, /ProcessSlide/);
 });
 
+test("root-level cover and closing slides are part of the deck", async () => {
+  const [intro, outro, component] = await Promise.all([
+    readFile(new URL("../intro.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../outro.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/components/DeckWorkbench.tsx", import.meta.url), "utf8"),
+  ]);
+  assert.match(intro, /Applied Ethical AI/); assert.match(outro, /Questions and discussion/);
+  assert.match(component, /const allSlides = \[introSlide, \.\.\.sectionSlides, outroSlide\]/);
+});
+
 test("fixed-ratio React slides, themes, and fullscreen controls are present", async () => {
   const [component, css] = await Promise.all([readFile(new URL("../app/components/DeckWorkbench.tsx", import.meta.url), "utf8"), readFile(new URL("../app/globals.css", import.meta.url), "utf8")]);
   assert.match(component, /event\.key === "Escape"/); assert.match(component, /ArrowRight/); assert.match(component, /react-markdown/); assert.match(component, /Deck style settings/);
-  assert.match(css, /aspect-ratio:16\/9/); assert.match(css, /container-type:size/); assert.match(css, /\.text-h1/); assert.match(css, /\.text-eyebrow/); assert.match(css, /\.text-b2/); assert.match(css, /data-deck-palette="ocean"/); assert.match(css, /data-deck-font="editorial"/);
+  assert.match(css, /width:1600px/); assert.match(css, /height:900px/); assert.match(css, /transform-origin:top left/); assert.match(css, /container-type:size/); assert.match(css, /\.text-h1/); assert.match(css, /\.text-eyebrow/); assert.match(css, /\.text-b2/); assert.match(css, /data-deck-palette="ocean"/); assert.match(css, /data-deck-font="editorial"/);
 });
 
-test("first-week editorial deck contains 32 slides and later sections remain unbuilt", async () => {
+test("first-week editorial deck contains 30 content slides plus cover and close", async () => {
   const sectionNames = ["010-what-modern-ai-is","020-the-evolution-of-modern-ai","030-tokens-and-the-economics-of-ai","040-context-windows-context-rot-and-context-engineering","050-training-and-inference","060-from-chatbots-to-agents-and-harnesses","070-how-agents-act-and-use-computers"];
   let count = 0;
-  for (const sectionName of sectionNames) count += (await readdir(new URL(`../section-notes/${sectionName}/slides/`, import.meta.url))).length;
-  assert.equal(count, 32);
+  for (const sectionName of sectionNames) {
+    const folders = await readdir(new URL(`../section-notes/${sectionName}/slides/`, import.meta.url), { withFileTypes: true });
+    for (const folder of folders.filter(entry => entry.isDirectory())) {
+      try { await readFile(new URL(`../section-notes/${sectionName}/slides/${folder.name}/Slide.tsx`, import.meta.url), "utf8"); count += 1; } catch {}
+    }
+  }
+  assert.equal(count, 30);
   assert.equal((await readdir(new URL("../section-notes/080-using-chatgpt-and-codex-effectively/slides/", import.meta.url))).length, 0);
 });

@@ -7,6 +7,8 @@ import PptxGenJS from "pptxgenjs";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { SlideRatio, type SlideData } from "./SlideCanvas";
+import Intro, { slideData as introData } from "../../intro";
+import Outro, { slideData as outroData } from "../../outro";
 
 type SlideModule = { default: ComponentType; slideData: SlideData };
 type Slide = { path: string; folder: string; title: string; component: ComponentType; data: SlideData; notes: string; global: number };
@@ -21,7 +23,7 @@ function ordinal(path: string) { return Number(path.match(/\/(\d+)-/)?.[1] ?? 99
 function buildTree(): Section[] {
   const canonicalSections = reSections(canonical);
   const sectionPaths = [...new Set(Object.keys(slideModules).map(path => path.split("/").slice(0, 3).join("/")))].sort((a, b) => ordinal(a) - ordinal(b));
-  let global = 0;
+  let global = 1;
   return sectionPaths.map((sectionPath, index) => {
     const canonicalSection = canonicalSections[index];
     const slides = Object.entries(slideModules).filter(([path]) => path.startsWith(`${sectionPath}/slides/`)).sort(([a], [b]) => ordinal(a.slice(sectionPath.length + 8)) - ordinal(b.slice(sectionPath.length + 8))).map(([path, module]) => {
@@ -43,11 +45,14 @@ const typographySets = ["modern", "editorial", "technical"] as const;
 
 export function DeckWorkbench() {
   const sections = useMemo(buildTree, []);
-  const allSlides = sections.flatMap(section => section.slides);
+  const sectionSlides = sections.flatMap(section => section.slides);
+  const introSlide: Slide = { path: "/intro.tsx", folder: "", title: introData.title, component: Intro, data: introData, notes: "", global: 1 };
+  const outroSlide: Slide = { path: "/outro.tsx", folder: "", title: outroData.title, component: Outro, data: outroData, notes: "", global: sectionSlides.length + 2 };
+  const allSlides = [introSlide, ...sectionSlides, outroSlide];
   const [sectionPath, setSectionPath] = useState(sections[0]?.path ?? "");
   const section = sections.find(item => item.path === sectionPath) ?? sections[0];
-  const [slidePath, setSlidePath] = useState(section?.slides[0]?.path ?? "");
-  const slide = allSlides.find(item => item.path === slidePath) ?? section?.slides[0];
+  const [slidePath, setSlidePath] = useState(introSlide.path);
+  const slide = allSlides.find(item => item.path === slidePath) ?? introSlide;
   const [fullscreen, setFullscreen] = useState(false);
   const [palette, setPalette] = useState<(typeof palettes)[number]>("paper");
   const [typography, setTypography] = useState<(typeof typographySets)[number]>("modern");
@@ -83,8 +88,8 @@ export function DeckWorkbench() {
   return <main className="workbench" data-deck-palette={palette} data-deck-font={typography}>
     <div className="columns">
       <section className="column canonical-column"><div className="column-head"><span>Canonical agenda</span></div><div className="canonical-scroll">{sections.map(item => <article key={item.path} className={`canonical-section ${item.path === section?.path ? "active" : ""}`} onClick={() => selectSection(item)}><ReactMarkdown remarkPlugins={[remarkGfm]}>{item.markdown}</ReactMarkdown></article>)}</div></section>
-      <section className="column notes-column"><div className="column-head"><span>Section {section?.number} · Slide notes</span></div><div className="notes-scroll"><nav className="slide-list">{section?.slides.map(item => <button key={item.path} className={`slide-row ${item.path === slide?.path ? "active" : ""}`} onClick={() => setSlidePath(item.path)}><span>{item.global}</span><strong>{item.title}</strong></button>)}</nav>{slide && <div className="slide-notes"><ReactMarkdown remarkPlugins={[remarkGfm]}>{slide.notes}</ReactMarkdown></div>}</div></section>
-      <section className="column deck-column"><div className="column-head"><span>Slide {slide?.global} of {allSlides.length}</span></div><div className="deck-panel"><div className="stage" onDoubleClick={() => setFullscreen(true)}>{SlideComponent && <SlideRatio><SlideComponent /></SlideRatio>}</div><div className="thumbs">{section?.slides.map(item => { const Thumb = item.component; return <button key={item.path} className={`thumb ${item.path === slide?.path ? "active" : ""}`} onClick={() => setSlidePath(item.path)} aria-label={`Slide ${item.global}: ${item.title}`}><div className="thumb-frame"><div className="slide-scale"><Thumb /></div></div><span>{item.global}</span></button>; })}</div></div></section>
+      <section className="column notes-column"><div className="column-head"><span>Section {section?.number} · Slide notes</span></div><div className="notes-scroll"><nav className="slide-list"><button className={`slide-row ${introSlide.path === slide?.path ? "active" : ""}`} onClick={() => setSlidePath(introSlide.path)}><span>1</span><strong>{introSlide.title}</strong></button>{section?.slides.map(item => <button key={item.path} className={`slide-row ${item.path === slide?.path ? "active" : ""}`} onClick={() => setSlidePath(item.path)}><span>{item.global}</span><strong>{item.title}</strong></button>)}<button className={`slide-row ${outroSlide.path === slide?.path ? "active" : ""}`} onClick={() => setSlidePath(outroSlide.path)}><span>{outroSlide.global}</span><strong>{outroSlide.title}</strong></button></nav>{slide?.notes && <div className="slide-notes"><ReactMarkdown remarkPlugins={[remarkGfm]}>{slide.notes}</ReactMarkdown></div>}</div></section>
+      <section className="column deck-column"><div className="column-head"><span>Slide {slide?.global} of {allSlides.length}</span></div><div className="deck-panel"><div className="stage" onDoubleClick={() => setFullscreen(true)}>{SlideComponent && <SlideRatio><SlideComponent /></SlideRatio>}</div><div className="thumbs">{[introSlide, ...(section?.slides ?? []), outroSlide].map(item => { const Thumb = item.component; return <button key={item.path} className={`thumb ${item.path === slide?.path ? "active" : ""}`} onClick={() => setSlidePath(item.path)} aria-label={`Slide ${item.global}: ${item.title}`}><div className="thumb-frame"><SlideRatio><Thumb /></SlideRatio></div><span>{item.global}</span></button>; })}</div></div></section>
     </div>
     <div className="floating-actions"><button onClick={() => setSettingsOpen(true)} title="Deck style" aria-label="Deck style"><Palette size={17} /></button><button onClick={() => setFullscreen(true)} title="Present" aria-label="Present"><Maximize2 size={17} /></button><button onClick={exportPowerPoint} title="Export PowerPoint" aria-label="Export PowerPoint"><Download size={17} /></button></div>
     {settingsOpen && <div className="modal-backdrop" onClick={() => setSettingsOpen(false)}><div className="style-modal" role="dialog" aria-modal="true" aria-label="Deck style settings" onClick={event => event.stopPropagation()}><div className="modal-head"><h2>Deck style</h2><button onClick={() => setSettingsOpen(false)} aria-label="Close deck style"><X size={18} /></button></div><div className="setting-group"><h3>Color palette</h3><div className="option-grid">{palettes.map(option => <button key={option} className={palette === option ? "selected" : ""} onClick={() => setPalette(option)}><span className={`palette-swatch ${option}`} /><span>{option}</span>{palette === option && <Check size={15} />}</button>)}</div></div><div className="setting-group"><h3>Typography</h3><div className="option-grid typography-options">{typographySets.map(option => <button key={option} className={typography === option ? "selected" : ""} onClick={() => setTypography(option)}><span className={`type-sample ${option}`}>Aa</span><span>{option}</span>{typography === option && <Check size={15} />}</button>)}</div></div></div></div>}
