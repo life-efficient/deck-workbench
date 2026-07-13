@@ -132,4 +132,12 @@ button { font:inherit; }
 .fullscreen:hover .fs-controls,.fs-controls:focus-within { opacity:1; }
 .fs-controls button { position:absolute; pointer-events:auto; color:rgba(255,255,255,.75); background:rgba(0,0,0,.35); border-radius:999px; }
 .fs-close { right:15px; top:15px; }.fs-prev { left:15px; top:calc(50% - 17px); }.fs-next { right:15px; top:calc(50% - 17px); }
+.fs-carousel-zone { position:fixed; z-index:56; left:0; right:0; bottom:0; height:152px; display:flex; align-items:flex-end; overflow:hidden; }
+.fs-carousel { width:100%; display:flex; gap:12px; overflow-x:auto; padding:16px 22px 18px; background:rgba(8,9,10,.82); border-top:1px solid rgba(255,255,255,.14); backdrop-filter:blur(14px); transform:translateY(calc(100% - 10px)); opacity:.12; transition:transform .2s ease,opacity .2s ease; scrollbar-color:rgba(255,255,255,.28) transparent; }
+.fs-carousel-zone:hover .fs-carousel,.fs-carousel-zone:focus-within .fs-carousel { transform:translateY(0); opacity:1; }
+.fs-thumb { position:relative; flex:0 0 150px; padding:0 0 15px; border:0; background:transparent; color:rgba(255,255,255,.62); cursor:pointer; text-align:left; }
+.fs-thumb-frame { width:150px; aspect-ratio:16/9; overflow:hidden; border:1px solid rgba(255,255,255,.24); background:#fff; }
+.fs-thumb.active .fs-thumb-frame { outline:3px solid rgba(255,255,255,.9); outline-offset:2px; }
+.fs-thumb>span { position:absolute; left:2px; bottom:0; font-size:11px; font-weight:700; }
+@media(prefers-reduced-motion:reduce){.fs-carousel{transition:none}}
 @media(max-width:760px){.columns{grid-template-columns:42% 34% 24%}.stage{padding:12px}.canonical-scroll{padding-inline:12px}.notes-scroll{padding-inline:12px}}
