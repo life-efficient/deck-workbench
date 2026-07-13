@@ -1,19 +1,5 @@
-# What Modern AI Is
+Create a slide about What Modern AI Is.
 
-## Core message
+The source material for the slide is: ## 1. What Modern AI Is
 
-What Modern AI Is
-
-## Source coverage
-
-## 1. What Modern AI Is
-
-## Direction
-
-Use this as a minimal section-introduction slide.
-
-## Visual and layout notes
-
-- First-pass HTML composition generated from the canonical agenda.
-- The AI deck generator may split, combine, rewrite, or redesign this slide while preserving the source meaning.
-- Add any images, citations, examples, speaker notes, or layout instructions as files in this folder.
+Use this as a minimal section-introduction slide. Keep the composition simple and legible. This is a free-form brief: rewrite it whenever the content, layout, imagery, examples, or speaker direction should change.

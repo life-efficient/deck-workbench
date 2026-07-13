@@ -19,13 +19,13 @@ test("hierarchical filesystem uses sparse ordering and React slides", async () =
   const sections = (await readdir(new URL("../section-notes/", import.meta.url), { withFileTypes: true })).filter(entry => entry.isDirectory() && /^\d{3}-/.test(entry.name));
   assert.equal(sections.length, 16); assert.equal(sections[0].name, "010-what-modern-ai-is");
   const slides = await readdir(new URL("../section-notes/010-what-modern-ai-is/slides/", import.meta.url));
-  assert.deepEqual(slides.slice(0, 3), ["010-section-introduction", "020-ai-models-machine-learning-neural-networks-and-deep-learning", "030-transformers-llms-and-multimodal-models"]);
+  assert.deepEqual(slides.slice(0, 3), ["010-section-introduction", "020-an-image-can-become-a-classification", "030-a-prompt-can-become-a-response"]);
   const component = await readFile(new URL("../section-notes/010-what-modern-ai-is/slides/010-section-introduction/Slide.tsx", import.meta.url), "utf8");
   assert.match(component, /SectionSlide/);
 });
 
 test("fixed-ratio React slides, themes, and fullscreen controls are present", async () => {
   const [component, css] = await Promise.all([readFile(new URL("../app/components/DeckWorkbench.tsx", import.meta.url), "utf8"), readFile(new URL("../app/globals.css", import.meta.url), "utf8")]);
-  assert.match(component, /event\.key === "Escape"/); assert.match(component, /ArrowRight/); assert.match(component, /react-markdown/); assert.match(component, /Palette/);
-  assert.match(css, /aspect-ratio:16\/9/); assert.match(css, /container-type:size/); assert.match(css, /\.text-h1/); assert.match(css, /\.text-eyebrow/); assert.match(css, /\.text-b2/); assert.match(css, /data-deck-theme="ocean"/);
+  assert.match(component, /event\.key === "Escape"/); assert.match(component, /ArrowRight/); assert.match(component, /react-markdown/); assert.match(component, /Deck style settings/);
+  assert.match(css, /aspect-ratio:16\/9/); assert.match(css, /container-type:size/); assert.match(css, /\.text-h1/); assert.match(css, /\.text-eyebrow/); assert.match(css, /\.text-b2/); assert.match(css, /data-deck-palette="ocean"/); assert.match(css, /data-deck-font="editorial"/);
 });

@@ -1,19 +1,5 @@
-# Skills and Repeatable Workflows
+Create a slide about Skills and Repeatable Workflows.
 
-## Core message
+The source material for the slide is: ## 9. Skills and Repeatable Workflows
 
-Skills and Repeatable Workflows
-
-## Source coverage
-
-## 9. Skills and Repeatable Workflows
-
-## Direction
-
-Use this as a minimal section-introduction slide.
-
-## Visual and layout notes
-
-- First-pass HTML composition generated from the canonical agenda.
-- The AI deck generator may split, combine, rewrite, or redesign this slide while preserving the source meaning.
-- Add any images, citations, examples, speaker notes, or layout instructions as files in this folder.
+Use this as a minimal section-introduction slide. Keep the composition simple and legible. This is a free-form brief: rewrite it whenever the content, layout, imagery, examples, or speaker direction should change.

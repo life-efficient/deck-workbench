@@ -1,5 +1,1 @@
-# Section 16: Responsible and Effective Use Across the Stack
-
-## Section notes
-
-- Add section-wide pacing, narrative, examples, and visual direction here.
+Generate the slides for Section 16, Responsible and Effective Use Across the Stack, as one coherent sequence. Use the slide-level Markdown briefs inside the slides folder as the editable source for content and layout decisions.

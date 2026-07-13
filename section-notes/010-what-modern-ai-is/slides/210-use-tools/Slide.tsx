@@ -1,0 +1,12 @@
+import { ContentSlide, type SlideData } from "../../../../app/components/SlideCanvas";
+
+export const slideData: SlideData = {
+  "kind": "content",
+  "title": "use tools",
+  "bullets": [
+    "use tools"
+  ],
+  "sectionTitle": "What Modern AI Is"
+};
+
+export default function Slide() { return <ContentSlide title={slideData.title} bullets={slideData.bullets!} sectionTitle={slideData.sectionTitle} />; }

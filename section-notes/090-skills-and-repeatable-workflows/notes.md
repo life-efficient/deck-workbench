@@ -1,5 +1,1 @@
-# Section 9: Skills and Repeatable Workflows
-
-## Section notes
-
-- Add section-wide pacing, narrative, examples, and visual direction here.
+Generate the slides for Section 9, Skills and Repeatable Workflows, as one coherent sequence. Use the slide-level Markdown briefs inside the slides folder as the editable source for content and layout decisions.

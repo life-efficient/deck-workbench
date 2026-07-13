@@ -1,5 +1,1 @@
-# Section 10: Automations and Proactive AI
-
-## Section notes
-
-- Add section-wide pacing, narrative, examples, and visual direction here.
+Generate the slides for Section 10, Automations and Proactive AI, as one coherent sequence. Use the slide-level Markdown briefs inside the slides folder as the editable source for content and layout decisions.

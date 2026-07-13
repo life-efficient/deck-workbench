@@ -1,5 +1,1 @@
-# Section 4: Context Windows, Context Rot, and Context Engineering
-
-## Section notes
-
-- Add section-wide pacing, narrative, examples, and visual direction here.
+Generate the slides for Section 4, Context Windows, Context Rot, and Context Engineering, as one coherent sequence. Use the slide-level Markdown briefs inside the slides folder as the editable source for content and layout decisions.

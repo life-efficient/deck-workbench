@@ -1,5 +1,1 @@
-# Section 13: Embeddings, Search, RAG, and Persistent Memory
-
-## Section notes
-
-- Add section-wide pacing, narrative, examples, and visual direction here.
+Generate the slides for Section 13, Embeddings, Search, RAG, and Persistent Memory, as one coherent sequence. Use the slide-level Markdown briefs inside the slides folder as the editable source for content and layout decisions.

@@ -1,5 +1,1 @@
-# Section 2: The Evolution of Modern AI
-
-## Section notes
-
-- Add section-wide pacing, narrative, examples, and visual direction here.
+Generate the slides for Section 2, The Evolution of Modern AI, as one coherent sequence. Use the slide-level Markdown briefs inside the slides folder as the editable source for content and layout decisions.
