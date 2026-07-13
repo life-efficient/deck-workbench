@@ -1,0 +1,1 @@
+Title the slide **Fluency is not reliability**. Use a strong two-column contrast. The left should describe what polished output can look like; the right should state what still needs checking. Avoid treating the text as a quotation.

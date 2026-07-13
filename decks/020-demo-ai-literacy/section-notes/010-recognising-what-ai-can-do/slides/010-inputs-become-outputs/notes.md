@@ -1,0 +1,1 @@
+Title the slide **AI turns inputs into outputs**. Use one large horizontal process with three familiar examples. Reveal the examples one at a time. The final sentence should make clear that the transformation is the model's core role.

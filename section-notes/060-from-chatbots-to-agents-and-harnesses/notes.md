@@ -1,1 +1,0 @@
-Build this section as a coherent teaching sequence: A chatbot answers. An agent pursues an outcome. → The agent loop turns intelligence into work → A model needs a harness to operate. Preserve the conceptual arc and the embedded ethical questions; revise individual slide briefs freely as Harry gives feedback.

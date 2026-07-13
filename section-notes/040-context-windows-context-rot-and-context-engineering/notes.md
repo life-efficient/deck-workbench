@@ -1,1 +1,0 @@
-Build this section as a coherent teaching sequence: Context is the model’s finite working desk → When the desk fills, reliability can decay → Context engineering is an ethical control surface → Compaction preserves continuity—but can lose meaning. Preserve the conceptual arc and the embedded ethical questions; revise individual slide briefs freely as Harry gives feedback.

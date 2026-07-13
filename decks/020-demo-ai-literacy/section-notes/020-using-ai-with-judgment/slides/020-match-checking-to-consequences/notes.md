@@ -1,0 +1,1 @@
+Title the slide **Match verification to the consequences**. Use three ascending levels from low to high stakes. Each level should pair a use case with the checking it requires. Reveal the levels one at a time so the escalation is clear.

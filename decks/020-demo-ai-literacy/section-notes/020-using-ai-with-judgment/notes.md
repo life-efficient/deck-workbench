@@ -1,0 +1,1 @@
+Move from capability to responsible use. First establish the gap between fluency and reliability. Then give participants a practical rule: verification effort should rise with the consequences of error. Keep both slides direct enough to stand alone.

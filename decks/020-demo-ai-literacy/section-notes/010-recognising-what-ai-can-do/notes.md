@@ -1,0 +1,1 @@
+Open with a concrete input-to-output explanation, then move from examples to the more useful question of the role assigned to the system. Keep the language accessible and avoid implementation detail. The two slides should feel like a progression: first identify the transformation, then interpret what it means in practice.

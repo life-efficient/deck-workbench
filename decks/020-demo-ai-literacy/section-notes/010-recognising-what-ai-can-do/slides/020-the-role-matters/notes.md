@@ -1,0 +1,1 @@
+Title the slide **What role is the AI performing?** Present three large cards that distinguish assistance, recommendation, and decision. Reveal them in order. The point is that the same underlying capability can carry very different consequences depending on the role it is assigned.

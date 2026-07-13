@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "AI Teaching Deck Workbench",
-  description: "A file-backed workspace for the canonical AI teaching agenda and its generated slides.",
+  title: "React Deck Workbench",
+  description: "A file-backed workspace for canonical outlines, reusable framing slides, notes, and React decks.",
   icons: {
     icon: "/favicon.svg",
     shortcut: "/favicon.svg",

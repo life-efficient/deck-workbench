@@ -7,33 +7,46 @@ import PptxGenJS from "pptxgenjs";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { SlidePlayback, SlideRatio, type SlideData } from "./SlideCanvas";
-import Intro, { slideData as introData } from "../../intro";
-import Outro, { slideData as outroData } from "../../outro";
 
 type SlideModule = { default: ComponentType; slideData: SlideData };
 type Slide = { path: string; folder: string; title: string; component: ComponentType; data: SlideData; notes: string; global: number };
 type Section = { path: string; order: number; number: number; title: string; notes: string; slides: Slide[]; markdown: string };
+type Deck = { path: string; order: number; title: string; outline: string; sections: Section[]; intro: Slide; outro: Slide };
 
-const slideModules = import.meta.glob("/section-notes/**/slides/**/Slide.tsx", { eager: true }) as Record<string, SlideModule>;
-const rawFiles = import.meta.glob("/section-notes/**/*.md", { eager: true, query: "?raw", import: "default" }) as Record<string, string>;
-const canonicalFiles = import.meta.glob("/canonical-ai-teaching-agenda.md", { eager: true, query: "?raw", import: "default" }) as Record<string, string>;
-const canonical = Object.values(canonicalFiles)[0] ?? "";
+const deckSlideModules = import.meta.glob("/decks/*/section-notes/**/slides/**/Slide.tsx", { eager: true }) as Record<string, SlideModule>;
+const deckRawFiles = import.meta.glob("/decks/*/section-notes/**/*.md", { eager: true, query: "?raw", import: "default" }) as Record<string, string>;
+const outlineFiles = import.meta.glob("/decks/*/outline.md", { eager: true, query: "?raw", import: "default" }) as Record<string, string>;
+const deckFrameModules = import.meta.glob("/decks/*/*.tsx", { eager: true }) as Record<string, SlideModule>;
+const deckFrameNotes = import.meta.glob("/decks/*/{intro,outro}.md", { eager: true, query: "?raw", import: "default" }) as Record<string, string>;
+const sharedSlideModules = import.meta.glob("/shared-slides/**/Slide.tsx", { eager: true }) as Record<string, SlideModule>;
+const sharedRawFiles = import.meta.glob("/shared-slides/**/*.md", { eager: true, query: "?raw", import: "default" }) as Record<string, string>;
 
-function ordinal(path: string) { return Number(path.match(/\/(\d+)-/)?.[1] ?? 999999); }
-function buildTree(): Section[] {
-  const canonicalSections = reSections(canonical);
-  const sectionPaths = [...new Set(Object.keys(slideModules).map(path => path.split("/").slice(0, 3).join("/")))].sort((a, b) => ordinal(a) - ordinal(b));
-  let global = 1;
-  return sectionPaths.map((sectionPath, index) => {
-    const canonicalSection = canonicalSections[index];
-    const slides = Object.entries(slideModules).filter(([path]) => path.startsWith(`${sectionPath}/slides/`)).sort(([a], [b]) => ordinal(a.slice(sectionPath.length + 8)) - ordinal(b.slice(sectionPath.length + 8))).map(([path, module]) => {
-      global += 1;
-      const folder = path.split("/").at(-2)!;
-      const folderPath = path.slice(0, path.lastIndexOf("/"));
-      return { path, folder, title: module.slideData.title, component: module.default, data: module.slideData, notes: rawFiles[`${folderPath}/notes.md`] ?? "", global };
+function ordinal(path: string) { return Number(path.split("/").filter(Boolean).at(-1)?.match(/^(\d+)-/)?.[1] ?? 999999); }
+function slideFrom(path: string, module: SlideModule, notes: Record<string, string>): Slide {
+  const folderPath = path.slice(0, path.lastIndexOf("/"));
+  return { path, folder: path.split("/").at(-2)!, title: module.slideData.title, component: module.default, data: module.slideData, notes: notes[`${folderPath}/notes.md`] ?? "", global: 0 };
+}
+function frameSlide(path: string, module: SlideModule): Slide {
+  return { path, folder: path.split("/").at(-1)!, title: module.slideData.title, component: module.default, data: module.slideData, notes: deckFrameNotes[path.replace(/\.tsx$/, ".md")] ?? "", global: 0 };
+}
+function sharedSlides(group: "pre-outline" | "pre-outro") {
+  const prefix = `/shared-slides/${group}/`;
+  return Object.entries(sharedSlideModules).filter(([path]) => path.startsWith(prefix)).sort(([a], [b]) => ordinal(a.split("/Slide.tsx")[0]) - ordinal(b.split("/Slide.tsx")[0])).map(([path, module]) => slideFrom(path, module, sharedRawFiles));
+}
+function buildDecks(): Deck[] {
+  return Object.entries(outlineFiles).map(([outlinePath, outline]) => {
+    const deckRoot = outlinePath.slice(0, -"/outline.md".length);
+    const canonicalSections = reSections(outline);
+    const sectionPaths = Object.keys(deckRawFiles).filter(path => path.startsWith(`${deckRoot}/section-notes/`) && path.endsWith("/notes.md") && !path.includes("/slides/")).map(path => path.slice(0, -"/notes.md".length)).sort((a, b) => ordinal(a) - ordinal(b));
+    const sections = sectionPaths.map((sectionPath, index) => {
+      const canonicalSection = canonicalSections[index];
+      const slides = Object.entries(deckSlideModules).filter(([path]) => path.startsWith(`${sectionPath}/slides/`)).sort(([a], [b]) => ordinal(a.split("/Slide.tsx")[0]) - ordinal(b.split("/Slide.tsx")[0])).map(([path, module]) => slideFrom(path, module, deckRawFiles));
+      return { path: sectionPath, order: ordinal(sectionPath), number: index + 1, title: canonicalSection?.title ?? `Section ${index + 1}`, notes: deckRawFiles[`${sectionPath}/notes.md`] ?? "", slides, markdown: canonicalSection?.markdown ?? "" };
     });
-    return { path: sectionPath, order: ordinal(sectionPath), number: index + 1, title: canonicalSection?.title ?? `Section ${index + 1}`, notes: rawFiles[`${sectionPath}/notes.md`] ?? "", slides, markdown: canonicalSection?.markdown ?? "" };
-  });
+    const introPath = `${deckRoot}/intro.tsx`; const outroPath = `${deckRoot}/outro.tsx`;
+    const intro = frameSlide(introPath, deckFrameModules[introPath]); const outro = frameSlide(outroPath, deckFrameModules[outroPath]);
+    return { path: deckRoot, order: ordinal(deckRoot), title: outline.match(/^#\s+(.+)$/m)?.[1] ?? deckRoot.split("/").at(-1)!.replace(/^\d+-/, "").replaceAll("-", " "), outline, sections, intro, outro };
+  }).sort((a, b) => a.order - b.order);
 }
 
 function reSections(markdown: string) {
@@ -44,14 +57,17 @@ const palettes = ["paper", "ink", "ocean"] as const;
 const typographySets = ["modern", "editorial", "technical"] as const;
 
 export function DeckWorkbench() {
-  const sections = useMemo(buildTree, []);
+  const decks = useMemo(buildDecks, []);
+  const [deckPath, setDeckPath] = useState(decks[0]?.path ?? "");
+  const activeDeck = decks.find(item => item.path === deckPath) ?? decks[0];
+  const sections = activeDeck?.sections ?? [];
   const sectionSlides = sections.flatMap(section => section.slides);
-  const introSlide: Slide = { path: "/intro.tsx", folder: "", title: introData.title, component: Intro, data: introData, notes: "", global: 1 };
-  const outroSlide: Slide = { path: "/outro.tsx", folder: "", title: outroData.title, component: Outro, data: outroData, notes: "", global: sectionSlides.length + 2 };
-  const allSlides = [introSlide, ...sectionSlides, outroSlide];
+  const allSlides = [activeDeck.intro, ...sharedSlides("pre-outline"), ...sectionSlides, ...sharedSlides("pre-outro"), activeDeck.outro].map((item, index) => ({ ...item, global: index + 1 }));
+  const introSlide = allSlides[0];
+  const outroSlide = allSlides.at(-1);
   const [sectionPath, setSectionPath] = useState(sections[0]?.path ?? "");
   const section = sections.find(item => item.path === sectionPath) ?? sections[0];
-  const [slidePath, setSlidePath] = useState(introSlide.path);
+  const [slidePath, setSlidePath] = useState(introSlide?.path ?? "");
   const slide = allSlides.find(item => item.path === slidePath) ?? introSlide;
   const [fullscreen, setFullscreen] = useState(false);
   const [buildStep, setBuildStep] = useState(0);
@@ -62,6 +78,7 @@ export function DeckWorkbench() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const SlideComponent = slide?.component;
 
+  function selectDeck(nextPath: string) { const next = decks.find(item => item.path === nextPath) ?? decks[0]; const nextSlides = [next.intro, ...sharedSlides("pre-outline"), ...next.sections.flatMap(item => item.slides), ...sharedSlides("pre-outro"), next.outro]; setDeckPath(next.path); setSectionPath(next.sections[0]?.path ?? ""); setSlidePath(nextSlides[0]?.path ?? ""); resetBuild(); }
   function resetBuild(fromEnd = false) { setBuildStep(0); setBuildMax(0); setEnterAtEnd(fromEnd); }
   function selectSection(next: Section) { setSectionPath(next.path); setSlidePath(next.slides[0]?.path ?? ""); resetBuild(); }
   function selectSlide(next: Slide) { setSlidePath(next.path); resetBuild(); const parent = sections.find(item => item.slides.some(candidate => candidate.path === next.path)); if (parent) setSectionPath(parent.path); }
@@ -85,7 +102,7 @@ export function DeckWorkbench() {
   });
 
   async function exportPowerPoint() {
-    const pptx = new PptxGenJS(); pptx.layout = "LAYOUT_WIDE"; pptx.author = "AI Teaching Deck";
+    const pptx = new PptxGenJS(); pptx.layout = "LAYOUT_WIDE"; pptx.author = activeDeck?.title ?? "Teaching Deck"; pptx.subject = activeDeck?.title ?? "Teaching Deck";
     const colors = palette === "ocean" ? { bg: "EAF3F7", ink: "102A37", accent: "167A9B" } : palette === "ink" ? { bg: "16181C", ink: "F5F3EB", accent: "98B7FF" } : { bg: "F5F2EA", ink: "16181B", accent: "B33A2B" };
     const fontFace = typography === "editorial" ? "Georgia" : typography === "technical" ? "Aptos Mono" : "Aptos";
     for (const item of allSlides) {
@@ -95,14 +112,15 @@ export function DeckWorkbench() {
       if (item.data.bullets?.length) page.addText(item.data.bullets.slice(0, 6).map(text => ({ text, options: { bullet: { indent: 18 }, hanging: 4, breakLine: true } })), { x: 1, y: 2.05, w: 10.8, h: 4.4, fontFace, fontSize: 20, color: colors.ink, margin: 0, paraSpaceAfterPt: 12, valign: "top" });
       page.addText(String(item.global), { x: 11.9, y: 7.05, w: .55, h: .2, fontFace, fontSize: 9, color: colors.ink, transparency: 45, align: "right", margin: 0 });
     }
-    await pptx.writeFile({ fileName: "canonical-ai-teaching-deck.pptx" });
+    const fileName = `${activeDeck?.path.split("/").at(-1)?.replace(/^\d+-/, "") ?? "teaching-deck"}.pptx`;
+    await pptx.writeFile({ fileName });
   }
 
   return <main className="workbench" data-deck-palette={palette} data-deck-font={typography}>
     <div className="columns">
-      <section className="column canonical-column"><div className="column-head"><span>Canonical agenda</span></div><div className="canonical-scroll">{sections.map(item => <article key={item.path} className={`canonical-section ${item.path === section?.path ? "active" : ""}`} onClick={() => selectSection(item)}><ReactMarkdown remarkPlugins={[remarkGfm]}>{item.markdown}</ReactMarkdown></article>)}</div></section>
-      <section className="column notes-column"><div className="column-head"><span>Section {section?.number} · Slide notes</span></div><div className="notes-scroll"><nav className="slide-list"><button className={`slide-row ${introSlide.path === slide?.path ? "active" : ""}`} onClick={() => setSlidePath(introSlide.path)}><span>1</span><strong>{introSlide.title}</strong></button>{section?.slides.map(item => <button key={item.path} className={`slide-row ${item.path === slide?.path ? "active" : ""}`} onClick={() => setSlidePath(item.path)}><span>{item.global}</span><strong>{item.title}</strong></button>)}<button className={`slide-row ${outroSlide.path === slide?.path ? "active" : ""}`} onClick={() => setSlidePath(outroSlide.path)}><span>{outroSlide.global}</span><strong>{outroSlide.title}</strong></button></nav>{slide?.notes && <div className="slide-notes"><ReactMarkdown remarkPlugins={[remarkGfm]}>{slide.notes}</ReactMarkdown></div>}</div></section>
-      <section className="column deck-column"><div className="column-head"><span>Slide {slide?.global} of {allSlides.length}</span></div><div className="deck-panel"><div className="stage" onDoubleClick={openPresentation}>{SlideComponent && <SlideRatio><SlideComponent /></SlideRatio>}</div><div className="thumbs">{[introSlide, ...(section?.slides ?? []), outroSlide].map(item => { const Thumb = item.component; return <button key={item.path} className={`thumb ${item.path === slide?.path ? "active" : ""}`} onClick={() => setSlidePath(item.path)} aria-label={`Slide ${item.global}: ${item.title}`}><div className="thumb-frame"><SlideRatio><Thumb /></SlideRatio></div><span>{item.global}</span></button>; })}</div></div></section>
+      <section className="column canonical-column"><div className="column-head deck-picker"><span>Outline</span><select aria-label="Select deck" value={activeDeck?.path} onChange={event => selectDeck(event.target.value)}>{decks.map(item => <option key={item.path} value={item.path}>{item.title}</option>)}</select></div><div className="canonical-scroll">{sections.map(item => <article key={item.path} className={`canonical-section ${item.path === section?.path ? "active" : ""}`} onClick={() => selectSection(item)}><ReactMarkdown remarkPlugins={[remarkGfm]}>{item.markdown}</ReactMarkdown></article>)}</div></section>
+      <section className="column notes-column"><div className="column-head"><span>Notes</span></div><div className="notes-scroll"><nav className="slide-list">{allSlides.map(item => <button key={item.path} className={`slide-row ${item.path === slide?.path ? "active" : ""}`} onClick={() => selectSlide(item)}><span>{item.global}</span><strong>{item.title}</strong></button>)}</nav>{slide?.notes && <div className="slide-notes"><ReactMarkdown remarkPlugins={[remarkGfm]}>{slide.notes}</ReactMarkdown></div>}</div></section>
+      <section className="column deck-column"><div className="column-head"><span>Slides · {slide?.global} of {allSlides.length}</span></div><div className="deck-panel"><div className="stage" onDoubleClick={openPresentation}>{SlideComponent && <SlideRatio><SlideComponent /></SlideRatio>}</div><div className="thumbs">{allSlides.map(item => { const Thumb = item.component; return <button key={item.path} className={`thumb ${item.path === slide?.path ? "active" : ""}`} onClick={() => selectSlide(item)} aria-label={`Slide ${item.global}: ${item.title}`}><div className="thumb-frame"><SlideRatio><Thumb /></SlideRatio></div><span>{item.global}</span></button>; })}</div></div></section>
     </div>
     <div className="floating-actions"><button onClick={() => setSettingsOpen(true)} title="Deck style" aria-label="Deck style"><Palette size={17} /></button><button onClick={openPresentation} title="Present" aria-label="Present"><Maximize2 size={17} /></button><button onClick={exportPowerPoint} title="Export PowerPoint" aria-label="Export PowerPoint"><Download size={17} /></button></div>
     {settingsOpen && <div className="modal-backdrop" onClick={() => setSettingsOpen(false)}><div className="style-modal" role="dialog" aria-modal="true" aria-label="Deck style settings" onClick={event => event.stopPropagation()}><div className="modal-head"><h2>Deck style</h2><button onClick={() => setSettingsOpen(false)} aria-label="Close deck style"><X size={18} /></button></div><div className="setting-group"><h3>Color palette</h3><div className="option-grid">{palettes.map(option => <button key={option} className={palette === option ? "selected" : ""} onClick={() => setPalette(option)}><span className={`palette-swatch ${option}`} /><span>{option}</span>{palette === option && <Check size={15} />}</button>)}</div></div><div className="setting-group"><h3>Typography</h3><div className="option-grid typography-options">{typographySets.map(option => <button key={option} className={typography === option ? "selected" : ""} onClick={() => setTypography(option)}><span className={`type-sample ${option}`}>Aa</span><span>{option}</span>{typography === option && <Check size={15} />}</button>)}</div></div></div></div>}
