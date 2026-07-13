@@ -1,0 +1,21 @@
+## 9. Skills and Repeatable Workflows
+
+- A **skill** is a reusable workflow stored as instructions, often with reference material, templates, examples, scripts, tests, or assets.
+- It is similar to a long structured prompt that can be selected automatically, invoked by name, or exposed through a slash command.
+- Good skills define triggers, required inputs, ordered steps, decision points, safeguards, failure conditions, output shape, and verification.
+- Skills turn a successful one-off interaction into a repeatable operating process.
+- Distinguish:
+  - one-off prompt: instructions for this task;
+  - persistent personal instructions: how the agent should generally work for this user;
+  - project instructions: durable conventions for one project;
+  - skill: a reusable procedure for a category of tasks;
+  - plugin: a bundle that may include skills and other capabilities;
+  - deterministic code: behavior that should be exact and tested.
+- Examples:
+  - create a presentation;
+  - produce a sourced report;
+  - prepare for a meeting;
+  - ingest a document;
+  - review a website;
+  - plan a course;
+  - update a knowledge base.

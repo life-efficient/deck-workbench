@@ -1,0 +1,30 @@
+## 2. The Evolution of Modern AI
+
+- The sequence of turning points needed to understand why the current AI stack looks the way it does, rather than a complete history of AI.
+- **ImageNet, 2009:**
+  - A very large labelled image dataset and benchmark made it possible to measure progress in visual recognition at scale.
+  - The lesson is that better data, a shared task, and measurable evaluation can unlock rapid research progress.
+- **AlexNet, 2012:**
+  - A deep convolutional neural network dramatically improved ImageNet image-classification results using GPUs.
+  - This became the emblematic moment when deep learning displaced many hand-engineered approaches as the dominant practical direction in computer vision.
+- **Transformers, 2017:**
+  - *Attention Is All You Need* introduced the transformer architecture.
+  - Transformers made it easier to train large sequence models in parallel and became the foundation of modern LLMs.
+- **Large-scale language-model pretraining, roughly 2018–2020:**
+  - The GPT and BERT era demonstrated that training transformer models on enormous text collections produced reusable capabilities that could transfer across many tasks.
+  - Scaling data, compute, and model size became a central route to improved capability.
+- **Diffusion models, 2020 onward:**
+  - Diffusion emerged as a parallel generative-model branch, especially for images and later audio and video.
+  - It is not a stage in the LLM pipeline; it is a different family of generative approaches worth understanding alongside language models.
+- **Instruction tuning and RLHF, leading into 2022:**
+  - Pretrained language models became much easier and safer to use when post-training taught them to follow instructions and prefer more helpful responses.
+  - InstructGPT is a useful reference point for supervised demonstrations, human preference comparisons, reward modelling, and reinforcement learning.
+- **ChatGPT, November 2022:**
+  - ChatGPT turned an instruction-following conversational model into a mass-market interface.
+  - The breakthrough was not only a new model; it was a usable conversational product that made iteration, clarification, and practical assistance accessible to ordinary users.
+- **Reasoning models, 2024 onward:**
+  - Models increasingly used reinforcement learning to improve multi-step problem solving and learned to spend more inference-time computation checking, correcting, and changing strategy.
+  - This introduced an important distinction between ordinary visible output tokens and additional internal reasoning tokens used before the answer appears.
+- **Agents and long-running work, 2025 onward:**
+  - Reasoning models combined with tools, browsers, code execution, files, memory, and loops became capable of completing longer tasks rather than only answering individual prompts.
+  - The practical unit of AI work began shifting from the chatbot response to the agent completing and verifying a task.
