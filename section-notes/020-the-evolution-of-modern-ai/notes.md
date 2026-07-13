@@ -1,1 +1,1 @@
-Generate the slides for Section 2, The Evolution of Modern AI, as one coherent sequence. Use the slide-level Markdown briefs inside the slides folder as the editable source for content and layout decisions.
+Build this section as a coherent teaching sequence: Four breakthroughs made today’s systems possible → As capability expands, responsibility moves outward. Preserve the conceptual arc and the embedded ethical questions; revise individual slide briefs freely as Harry gives feedback.

@@ -1,1 +1,1 @@
-Generate the slides for Section 14, Building a Personal AI Stack, as one coherent sequence. Use the slide-level Markdown briefs inside the slides folder as the editable source for content and layout decisions.
+This section remains in the canonical agenda but has not yet been editorially designed into slides.

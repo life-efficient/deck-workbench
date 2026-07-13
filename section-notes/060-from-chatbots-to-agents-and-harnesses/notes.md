@@ -1,1 +1,1 @@
-Generate the slides for Section 6, From Chatbots to Agents and Harnesses, as one coherent sequence. Use the slide-level Markdown briefs inside the slides folder as the editable source for content and layout decisions.
+Build this section as a coherent teaching sequence: A chatbot answers. An agent pursues an outcome. → The agent loop turns intelligence into work → A model needs a harness to operate. Preserve the conceptual arc and the embedded ethical questions; revise individual slide briefs freely as Harry gives feedback.
