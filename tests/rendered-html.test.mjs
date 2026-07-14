@@ -22,10 +22,10 @@ test("multiple decks use hierarchical sparse ordering and React slides", async (
   const decks = (await readdir(new URL("../decks/", import.meta.url), { withFileTypes: true })).filter(entry => entry.isDirectory());
   assert.deepEqual(decks.map(entry => entry.name), ["010-applied-ethical-ai", "020-demo-ai-literacy"]);
   const sections = (await readdir(new URL("../decks/010-applied-ethical-ai/section-notes/", import.meta.url), { withFileTypes: true })).filter(entry => entry.isDirectory() && /^\d{3}-/.test(entry.name));
-  assert.equal(sections.length, 16); assert.equal(sections[0].name, "010-what-modern-ai-is");
-  const slides = await readdir(new URL("../decks/010-applied-ethical-ai/section-notes/010-what-modern-ai-is/slides/", import.meta.url));
+  assert.equal(sections.length, 16); assert.equal(sections[0].name, "010-understanding-ai-in-2026");
+  const slides = await readdir(new URL("../decks/010-applied-ethical-ai/section-notes/010-understanding-ai-in-2026/slides/", import.meta.url));
   assert.deepEqual(slides.slice(0, 4), ["010-what-is-a-model", "020-what-is-a-model", "030-stack-artificial-intelligence", "040-what-is-artificial-intelligence"]);
-  const component = await readFile(new URL("../decks/010-applied-ethical-ai/section-notes/010-what-modern-ai-is/slides/010-what-is-a-model/Slide.tsx", import.meta.url), "utf8");
+  const component = await readFile(new URL("../decks/010-applied-ethical-ai/section-notes/010-understanding-ai-in-2026/slides/010-what-is-a-model/Slide.tsx", import.meta.url), "utf8");
   assert.match(component, /ModelExamplesSlide/);
 });
 
@@ -82,7 +82,7 @@ test("shared layouts use numbered progressive reveal fragments", async () => {
 });
 
 test("primary deck contains curated early slides plus later-session coverage and demo contains four", async () => {
-  const sectionNames = ["010-what-modern-ai-is","020-the-evolution-of-modern-ai","030-tokens-and-the-economics-of-ai","040-context-windows-context-rot-and-context-engineering","050-training-and-inference","060-from-chatbots-to-agents-and-harnesses","070-how-agents-act-and-use-computers"];
+  const sectionNames = ["010-understanding-ai-in-2026","020-the-evolution-of-modern-ai","030-tokens-and-the-economics-of-ai","040-context-windows-context-rot-and-context-engineering","050-training-and-inference","060-from-chatbots-to-agents-and-harnesses","070-how-agents-act-and-use-computers"];
   let count = 0;
   for (const sectionName of sectionNames) {
     const folders = await readdir(new URL(`../decks/010-applied-ethical-ai/section-notes/${sectionName}/slides/`, import.meta.url), { withFileTypes: true });
