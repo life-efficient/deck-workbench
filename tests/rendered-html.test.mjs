@@ -37,7 +37,7 @@ test("deck-specific optional framing slides surround the primary outline", async
   ]);
   assert.match(intro, /Applied Ethical AI/); assert.match(outro, /Questions and discussion/);
   assert.match(component, /activeDeck\.preOutline/); assert.match(component, /activeDeck\.preOutro/); assert.match(component, /activeDeck\.intro/); assert.match(component, /activeDeck\.outro/);
-  assert.equal((await readdir(new URL("../decks/010-applied-ethical-ai/extras/pre-outline/", import.meta.url))).length, 3);
+  assert.equal((await readdir(new URL("../decks/010-applied-ethical-ai/extras/pre-outline/", import.meta.url))).length, 4);
   assert.equal((await readdir(new URL("../decks/010-applied-ethical-ai/extras/pre-outro/", import.meta.url))).length, 1);
   await assert.rejects(readdir(new URL("../decks/020-demo-ai-literacy/extras/", import.meta.url)));
 });
