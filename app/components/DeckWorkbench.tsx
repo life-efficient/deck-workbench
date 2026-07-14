@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { ComponentType } from "react";
-import { Check, Download, Maximize2, Palette, X, ChevronLeft, ChevronRight } from "lucide-react";
+import { Check, ChevronDown, Download, Maximize2, Palette, X, ChevronLeft, ChevronRight } from "lucide-react";
 import PptxGenJS from "pptxgenjs";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -11,15 +11,17 @@ import { SlidePlayback, SlideRatio, type SlideData } from "./SlideCanvas";
 type SlideModule = { default: ComponentType; slideData: SlideData };
 type Slide = { path: string; folder: string; title: string; component: ComponentType; data: SlideData; notes: string; global: number };
 type Section = { path: string; order: number; number: number; title: string; notes: string; slides: Slide[]; markdown: string };
-type Deck = { path: string; order: number; title: string; outline: string; sections: Section[]; intro: Slide; outro: Slide };
+type SessionConfig = { id: string; title: string; sectionStart: number; sectionEnd: number; includePreOutline?: boolean; includePreOutro?: boolean };
+type Deck = { path: string; order: number; title: string; outline: string; sections: Section[]; intro: Slide; outro: Slide; preOutline: Slide[]; preOutro: Slide[]; sessions: SessionConfig[] };
 
 const deckSlideModules = import.meta.glob("/decks/*/section-notes/**/slides/**/Slide.tsx", { eager: true }) as Record<string, SlideModule>;
 const deckRawFiles = import.meta.glob("/decks/*/section-notes/**/*.md", { eager: true, query: "?raw", import: "default" }) as Record<string, string>;
 const outlineFiles = import.meta.glob("/decks/*/outline.md", { eager: true, query: "?raw", import: "default" }) as Record<string, string>;
 const deckFrameModules = import.meta.glob("/decks/*/*.tsx", { eager: true }) as Record<string, SlideModule>;
 const deckFrameNotes = import.meta.glob("/decks/*/{intro,outro}.md", { eager: true, query: "?raw", import: "default" }) as Record<string, string>;
-const sharedSlideModules = import.meta.glob("/shared-slides/**/Slide.tsx", { eager: true }) as Record<string, SlideModule>;
-const sharedRawFiles = import.meta.glob("/shared-slides/**/*.md", { eager: true, query: "?raw", import: "default" }) as Record<string, string>;
+const extraSlideModules = import.meta.glob("/decks/*/extras/**/Slide.tsx", { eager: true }) as Record<string, SlideModule>;
+const extraRawFiles = import.meta.glob("/decks/*/extras/**/*.md", { eager: true, query: "?raw", import: "default" }) as Record<string, string>;
+const sessionFiles = import.meta.glob("/decks/*/sessions.json", { eager: true, query: "?raw", import: "default" }) as Record<string, string>;
 
 function ordinal(path: string) { return Number(path.split("/").filter(Boolean).at(-1)?.match(/^(\d+)-/)?.[1] ?? 999999); }
 function slideFrom(path: string, module: SlideModule, notes: Record<string, string>): Slide {
@@ -29,9 +31,9 @@ function slideFrom(path: string, module: SlideModule, notes: Record<string, stri
 function frameSlide(path: string, module: SlideModule): Slide {
   return { path, folder: path.split("/").at(-1)!, title: module.slideData.title, component: module.default, data: module.slideData, notes: deckFrameNotes[path.replace(/\.tsx$/, ".md")] ?? "", global: 0 };
 }
-function sharedSlides(group: "pre-outline" | "pre-outro") {
-  const prefix = `/shared-slides/${group}/`;
-  return Object.entries(sharedSlideModules).filter(([path]) => path.startsWith(prefix)).sort(([a], [b]) => ordinal(a.split("/Slide.tsx")[0]) - ordinal(b.split("/Slide.tsx")[0])).map(([path, module]) => slideFrom(path, module, sharedRawFiles));
+function extraSlides(deckRoot: string, group: "pre-outline" | "pre-outro") {
+  const prefix = `${deckRoot}/extras/${group}/`;
+  return Object.entries(extraSlideModules).filter(([path]) => path.startsWith(prefix)).sort(([a], [b]) => ordinal(a.split("/Slide.tsx")[0]) - ordinal(b.split("/Slide.tsx")[0])).map(([path, module]) => slideFrom(path, module, extraRawFiles));
 }
 function buildDecks(): Deck[] {
   return Object.entries(outlineFiles).map(([outlinePath, outline]) => {
@@ -45,7 +47,8 @@ function buildDecks(): Deck[] {
     });
     const introPath = `${deckRoot}/intro.tsx`; const outroPath = `${deckRoot}/outro.tsx`;
     const intro = frameSlide(introPath, deckFrameModules[introPath]); const outro = frameSlide(outroPath, deckFrameModules[outroPath]);
-    return { path: deckRoot, order: ordinal(deckRoot), title: outline.match(/^#\s+(.+)$/m)?.[1] ?? deckRoot.split("/").at(-1)!.replace(/^\d+-/, "").replaceAll("-", " "), outline, sections, intro, outro };
+    const sessions = sessionFiles[`${deckRoot}/sessions.json`] ? JSON.parse(sessionFiles[`${deckRoot}/sessions.json`]) as SessionConfig[] : [];
+    return { path: deckRoot, order: ordinal(deckRoot), title: outline.match(/^#\s+(.+)$/m)?.[1] ?? deckRoot.split("/").at(-1)!.replace(/^\d+-/, "").replaceAll("-", " "), outline, sections, intro, outro, preOutline: extraSlides(deckRoot, "pre-outline"), preOutro: extraSlides(deckRoot, "pre-outro"), sessions };
   }).sort((a, b) => a.order - b.order);
 }
 
@@ -56,13 +59,23 @@ function reSections(markdown: string) {
 const palettes = ["paper", "ink", "ocean"] as const;
 const typographySets = ["modern", "editorial", "technical"] as const;
 
+function Picker({ label, value, options, onChange }: { label: string; value: string; options: { value: string; label: string }[]; onChange: (value: string) => void }) {
+  const selected = options.find(option => option.value === value) ?? options[0];
+  return <details className="custom-picker"><summary aria-label={label}><span>{selected?.label}</span><ChevronDown size={14} /></summary><div className="picker-menu" role="listbox" aria-label={label}>{options.map(option => <button key={option.value} role="option" aria-selected={option.value === value} onClick={event => { onChange(option.value); event.currentTarget.closest("details")?.removeAttribute("open"); }}><span>{option.label}</span>{option.value === value && <Check size={14} />}</button>)}</div></details>;
+}
+
 export function DeckWorkbench() {
   const decks = useMemo(buildDecks, []);
   const [deckPath, setDeckPath] = useState(decks[0]?.path ?? "");
   const activeDeck = decks.find(item => item.path === deckPath) ?? decks[0];
+  const [sessionId, setSessionId] = useState("all");
+  const activeSession = activeDeck?.sessions.find(item => item.id === sessionId);
   const sections = activeDeck?.sections ?? [];
-  const sectionSlides = sections.flatMap(section => section.slides);
-  const allSlides = [activeDeck.intro, ...sharedSlides("pre-outline"), ...sectionSlides, ...sharedSlides("pre-outro"), activeDeck.outro].map((item, index) => ({ ...item, global: index + 1 }));
+  const visibleSections = activeSession ? sections.filter(item => item.number >= activeSession.sectionStart && item.number <= activeSession.sectionEnd) : sections;
+  const sectionSlides = visibleSections.flatMap(section => section.slides);
+  const includePreOutline = !activeSession || activeSession.includePreOutline;
+  const includePreOutro = !activeSession || activeSession.includePreOutro;
+  const allSlides = [activeDeck.intro, ...(includePreOutline ? activeDeck.preOutline : []), ...sectionSlides, ...(includePreOutro ? activeDeck.preOutro : []), activeDeck.outro].map((item, index) => ({ ...item, global: index + 1 }));
   const introSlide = allSlides[0];
   const outroSlide = allSlides.at(-1);
   const [sectionPath, setSectionPath] = useState(sections[0]?.path ?? "");
@@ -78,7 +91,8 @@ export function DeckWorkbench() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const SlideComponent = slide?.component;
 
-  function selectDeck(nextPath: string) { const next = decks.find(item => item.path === nextPath) ?? decks[0]; const nextSlides = [next.intro, ...sharedSlides("pre-outline"), ...next.sections.flatMap(item => item.slides), ...sharedSlides("pre-outro"), next.outro]; setDeckPath(next.path); setSectionPath(next.sections[0]?.path ?? ""); setSlidePath(nextSlides[0]?.path ?? ""); resetBuild(); }
+  function selectDeck(nextPath: string) { const next = decks.find(item => item.path === nextPath) ?? decks[0]; setDeckPath(next.path); setSessionId("all"); setSectionPath(next.sections[0]?.path ?? ""); setSlidePath(next.intro.path); resetBuild(); }
+  function selectSession(nextId: string) { const next = activeDeck.sessions.find(item => item.id === nextId); const firstSection = next ? sections.find(item => item.number >= next.sectionStart && item.number <= next.sectionEnd) : sections[0]; setSessionId(nextId); setSectionPath(firstSection?.path ?? ""); setSlidePath(activeDeck.intro.path); resetBuild(); }
   function resetBuild(fromEnd = false) { setBuildStep(0); setBuildMax(0); setEnterAtEnd(fromEnd); }
   function selectSection(next: Section) { setSectionPath(next.path); setSlidePath(next.slides[0]?.path ?? ""); resetBuild(); }
   function selectSlide(next: Slide) { setSlidePath(next.path); resetBuild(); const parent = sections.find(item => item.slides.some(candidate => candidate.path === next.path)); if (parent) setSectionPath(parent.path); }
@@ -112,14 +126,15 @@ export function DeckWorkbench() {
       if (item.data.bullets?.length) page.addText(item.data.bullets.slice(0, 6).map(text => ({ text, options: { bullet: { indent: 18 }, hanging: 4, breakLine: true } })), { x: 1, y: 2.05, w: 10.8, h: 4.4, fontFace, fontSize: 20, color: colors.ink, margin: 0, paraSpaceAfterPt: 12, valign: "top" });
       page.addText(String(item.global), { x: 11.9, y: 7.05, w: .55, h: .2, fontFace, fontSize: 9, color: colors.ink, transparency: 45, align: "right", margin: 0 });
     }
-    const fileName = `${activeDeck?.path.split("/").at(-1)?.replace(/^\d+-/, "") ?? "teaching-deck"}.pptx`;
+    const sessionSlug = activeSession ? `-${activeSession.id}` : "";
+    const fileName = `${activeDeck?.path.split("/").at(-1)?.replace(/^\d+-/, "") ?? "teaching-deck"}${sessionSlug}.pptx`;
     await pptx.writeFile({ fileName });
   }
 
   return <main className="workbench" data-deck-palette={palette} data-deck-font={typography}>
     <div className="columns">
-      <section className="column canonical-column"><div className="column-head deck-picker"><span>Outline</span><select aria-label="Select deck" value={activeDeck?.path} onChange={event => selectDeck(event.target.value)}>{decks.map(item => <option key={item.path} value={item.path}>{item.title}</option>)}</select></div><div className="canonical-scroll">{sections.map(item => <article key={item.path} className={`canonical-section ${item.path === section?.path ? "active" : ""}`} onClick={() => selectSection(item)}><ReactMarkdown remarkPlugins={[remarkGfm]}>{item.markdown}</ReactMarkdown></article>)}</div></section>
-      <section className="column notes-column"><div className="column-head"><span>Notes</span></div><div className="notes-scroll"><nav className="slide-list">{allSlides.map(item => <button key={item.path} className={`slide-row ${item.path === slide?.path ? "active" : ""}`} onClick={() => selectSlide(item)}><span>{item.global}</span><strong>{item.title}</strong></button>)}</nav>{slide?.notes && <div className="slide-notes"><ReactMarkdown remarkPlugins={[remarkGfm]}>{slide.notes}</ReactMarkdown></div>}</div></section>
+      <section className="column canonical-column"><div className="column-head deck-picker"><span>Outline</span><div className="picker-stack"><Picker label="Select presentation" value={activeDeck?.path} onChange={selectDeck} options={decks.map(item => ({ value:item.path, label:item.title }))} /><Picker label="Select session" value={sessionId} onChange={selectSession} options={[{ value:"all", label:"Entire presentation" }, ...activeDeck.sessions.map(item => ({ value:item.id, label:item.title }))]} /></div></div><div className="canonical-scroll">{visibleSections.map(item => <article key={item.path} className={`canonical-section ${item.path === section?.path ? "active" : ""}`} onClick={() => selectSection(item)}><ReactMarkdown remarkPlugins={[remarkGfm]}>{item.markdown}</ReactMarkdown></article>)}</div></section>
+      <section className="column notes-column"><div className="column-head"><span>Notes</span></div><div className="notes-current">{slide?.notes ? <div className="slide-notes"><ReactMarkdown remarkPlugins={[remarkGfm]}>{slide.notes}</ReactMarkdown></div> : <p className="notes-empty">No notes for this slide.</p>}</div><nav className="slide-list slide-list-scroll">{allSlides.map(item => <button key={item.path} className={`slide-row ${item.path === slide?.path ? "active" : ""}`} onClick={() => selectSlide(item)}><span>{item.global}</span><strong>{item.title}</strong></button>)}</nav></section>
       <section className="column deck-column"><div className="column-head"><span>Slides · {slide?.global} of {allSlides.length}</span></div><div className="deck-panel"><div className="stage" onDoubleClick={openPresentation}>{SlideComponent && <SlideRatio><SlideComponent /></SlideRatio>}</div><div className="thumbs">{allSlides.map(item => { const Thumb = item.component; return <button key={item.path} className={`thumb ${item.path === slide?.path ? "active" : ""}`} onClick={() => selectSlide(item)} aria-label={`Slide ${item.global}: ${item.title}`}><div className="thumb-frame"><SlideRatio><Thumb /></SlideRatio></div><span>{item.global}</span></button>; })}</div></div></section>
     </div>
     <div className="floating-actions"><button onClick={() => setSettingsOpen(true)} title="Deck style" aria-label="Deck style"><Palette size={17} /></button><button onClick={openPresentation} title="Present" aria-label="Present"><Maximize2 size={17} /></button><button onClick={exportPowerPoint} title="Export PowerPoint" aria-label="Export PowerPoint"><Download size={17} /></button></div>

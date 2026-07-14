@@ -1,6 +1,6 @@
 # File-backed React deck workbench
 
-A local workbench for turning canonical Markdown outlines into editable React slide decks. It supports multiple decks, reusable framing slides, freeform slide notes, progressive reveals, fullscreen presentation, and PowerPoint export without a database.
+A local workbench for turning canonical Markdown outlines into editable React slide decks. It supports multiple decks, optional deck-specific framing slides, independently exportable sessions, freeform slide notes, progressive reveals, fullscreen presentation, and PowerPoint export without a database.
 
 ## Run it
 
@@ -21,6 +21,12 @@ decks/
     intro.md
     outro.tsx
     outro.md
+    sessions.json
+    extras/
+      pre-outline/
+        010-about-your-instructor/{Slide.tsx,notes.md}
+      pre-outro/
+        010-next-steps/{Slide.tsx,notes.md}
     section-notes/
       010-section-name/
         notes.md
@@ -32,26 +38,21 @@ decks/
   020-another-deck/
     outline.md
     section-notes/...
-
-shared-slides/
-  pre-outline/
-    010-about-your-instructor/{Slide.tsx,notes.md}
-    020-about-the-course/{Slide.tsx,notes.md}
-  pre-outro/
-    010-next-steps/{Slide.tsx,notes.md}
 ```
 
 Folders use sparse numeric prefixes so order is inferred from the filesystem. A deck is composed as:
 
 ```text
 deck-specific cover
-→ shared pre-outline slides
+→ optional deck-specific pre-outline slides
 → selected outline's section slides
-→ shared pre-outro slides
+→ optional deck-specific pre-outro slides
 → deck-specific outro
 ```
 
-The selector in the Outline column switches between every folder under `decks/`. Shared framing slides are automatically reused across them.
+The custom selectors in the Outline column switch between every folder under `decks/` and the sessions declared in that deck's `sessions.json`. A session identifies an inclusive range of outline section numbers and whether to include the deck's optional pre-outline and pre-outro material. Selecting a session filters both the rendered outline and slide sequence; PowerPoint export uses that same sequence.
+
+Optional slides belong to one deck. Copying one into another deck is an explicit editorial choice rather than an automatic global dependency.
 
 ## Slide components
 
@@ -72,4 +73,4 @@ Multiple elements may share a step. In fullscreen, Space or Right reveals the ne
 npm test
 ```
 
-This builds the app and verifies the multi-deck filesystem, reusable framing slides, fixed rendering, presentation controls, and progressive reveals.
+This builds the app and verifies the multi-deck filesystem, deck-specific framing slides, session ranges, fixed rendering, presentation controls, and progressive reveals.
