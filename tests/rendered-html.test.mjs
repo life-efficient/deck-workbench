@@ -64,6 +64,7 @@ test("fixed-ratio React slides, themes, and fullscreen controls are present", as
   const [component, css] = await Promise.all([readFile(new URL("../app/components/DeckWorkbench.tsx", import.meta.url), "utf8"), readFile(new URL("../app/globals.css", import.meta.url), "utf8")]);
   assert.match(component, /event\.key === "Escape"/); assert.match(component, /ArrowRight/); assert.match(component, /react-markdown/); assert.match(component, /Deck style settings/);
   assert.match(component, /buildStep < buildMax/); assert.match(component, /SlidePlayback enabled/); assert.match(component, /advance\(-1\)/);
+  assert.match(component, /toPng/); assert.match(component, /data-export-slide/); assert.match(component, /enabled=\{false\}/); assert.match(component, /page\.addImage/);
   assert.match(component, /CompleteSlidePreview/); assert.match(component, /enabled=\{false\}/); assert.match(component, /Number\.POSITIVE_INFINITY/);
   assert.match(component, /complete-slide-preview-canvas/);
   assert.match(component, /fs-carousel-zone/); assert.match(component, /Go to slide/);

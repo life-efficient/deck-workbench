@@ -206,6 +206,7 @@ button { font:inherit; }
 .thumb>span { display:block; margin-top:5px; font-size:10px; }
 .floating-actions { position:fixed; z-index:20; right:18px; bottom:18px; display:flex; gap:7px; padding:6px; border:1px solid #d9dad8; border-radius:10px; background:rgba(255,255,255,.92); box-shadow:0 8px 28px rgba(20,22,24,.12); backdrop-filter:blur(12px); }
 .floating-actions button,.fs-controls button { width:34px; height:34px; display:grid; place-items:center; border:0; border-radius:7px; background:transparent; color:#4d5054; cursor:pointer; }
+.floating-actions button:disabled { opacity:.4; cursor:wait; }
 .floating-actions button:hover { background:#efefed; color:#111; }
 .modal-backdrop { position:fixed; inset:0; z-index:40; display:grid; place-items:center; background:rgba(25,27,29,.18); backdrop-filter:blur(3px); }
 .style-modal { width:min(520px,calc(100vw - 32px)); padding:20px; border:1px solid #d9dad8; border-radius:14px; background:#fff; box-shadow:0 24px 70px rgba(20,22,24,.2); }
@@ -222,6 +223,8 @@ button { font:inherit; }
 .palette-swatch.paper { background:linear-gradient(135deg,#f5f2ea 0 70%,#b33a2b 70%); }.palette-swatch.bio { background:linear-gradient(135deg,#fbfaf4 0 70%,#2f6b4f 70%); }.palette-swatch.ink { background:linear-gradient(135deg,#16181c 0 70%,#98b7ff 70%); }.palette-swatch.ocean { background:linear-gradient(135deg,#eaf3f7 0 70%,#167a9b 70%); }
 .type-sample { font-size:18px; }.type-sample.modern { font-family:Inter,sans-serif; }.type-sample.editorial { font-family:Georgia,serif; }.type-sample.technical { font-family:"Geist Mono",monospace; font-size:15px; }
 .fullscreen { position:fixed; inset:0; z-index:50; background:#000; display:flex; align-items:center; justify-content:center; }
+.export-slides { position:fixed; left:-100000px; top:0; width:1600px; pointer-events:none; }
+.export-slide { width:1600px; height:900px; overflow:hidden; }
 .fullscreen .slide-viewport { width:100vw; height:100vh; }
 .fullscreen .slide-frame { box-shadow:none; }
 .fs-controls { position:fixed; inset:0; pointer-events:none; opacity:0; transition:opacity .2s; }

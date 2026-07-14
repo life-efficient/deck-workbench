@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ComponentType } from "react";
 import { Check, ChevronDown, Download, Maximize2, Palette, X, ChevronLeft, ChevronRight } from "lucide-react";
+import { toPng } from "html-to-image";
 import PptxGenJS from "pptxgenjs";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -94,6 +95,7 @@ export function DeckWorkbench() {
   const [palette, setPalette] = useState<(typeof palettes)[number]>("paper");
   const [typography, setTypography] = useState<(typeof typographySets)[number]>("modern");
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const SlideComponent = slide?.component;
 
   function selectDeck(nextPath: string) { const next = decks.find(item => item.path === nextPath) ?? decks[0]; setDeckPath(next.path); setSessionId("all"); setSectionPath(next.sections[0]?.path ?? ""); setSlidePath(next.intro.path); resetBuild(); }
@@ -121,19 +123,35 @@ export function DeckWorkbench() {
   });
 
   async function exportPowerPoint() {
-    const pptx = new PptxGenJS(); pptx.layout = "LAYOUT_WIDE"; pptx.author = activeDeck?.title ?? "Teaching Deck"; pptx.subject = activeDeck?.title ?? "Teaching Deck";
-    const colors = palette === "bio" ? { bg: "FBFAF4", ink: "183129", accent: "2F6B4F" } : palette === "ocean" ? { bg: "EAF3F7", ink: "102A37", accent: "167A9B" } : palette === "ink" ? { bg: "16181C", ink: "F5F3EB", accent: "98B7FF" } : { bg: "F5F2EA", ink: "16181B", accent: "B33A2B" };
-    const fontFace = typography === "editorial" ? "Georgia" : typography === "technical" ? "Aptos Mono" : "Aptos";
-    for (const item of allSlides) {
-      const page = pptx.addSlide(); page.background = { color: colors.bg };
-      page.addText(item.data.kicker ?? item.data.sectionTitle, { x: .75, y: .55, w: 11.6, h: .3, fontFace, fontSize: 12, bold: true, color: colors.accent, charSpacing: 1.5, margin: 0 });
-      page.addText(item.data.title, { x: .75, y: item.data.kind === "section" ? 1.45 : 1.0, w: 11.5, h: item.data.kind === "section" ? 1.3 : .75, fontFace, fontSize: item.data.kind === "section" ? 38 : 28, bold: true, color: colors.ink, margin: 0 });
-      if (item.data.bullets?.length) page.addText(item.data.bullets.slice(0, 6).map(text => ({ text, options: { bullet: { indent: 18 }, hanging: 4, breakLine: true } })), { x: 1, y: 2.05, w: 10.8, h: 4.4, fontFace, fontSize: 20, color: colors.ink, margin: 0, paraSpaceAfterPt: 12, valign: "top" });
-      page.addText(String(item.global), { x: 11.9, y: 7.05, w: .55, h: .2, fontFace, fontSize: 9, color: colors.ink, transparency: 45, align: "right", margin: 0 });
+    if (exporting) return;
+    setExporting(true);
+    try {
+      await document.fonts.ready;
+      const canvases = Array.from(document.querySelectorAll<HTMLElement>("[data-export-slide]"));
+      if (canvases.length !== allSlides.length) throw new Error("The rendered export deck is incomplete.");
+      const pptx = new PptxGenJS();
+      pptx.layout = "LAYOUT_WIDE";
+      pptx.author = activeDeck?.title ?? "Teaching Deck";
+      pptx.subject = activeDeck?.title ?? "Teaching Deck";
+      for (const canvas of canvases) {
+        const images = Array.from(canvas.querySelectorAll("img"));
+        await Promise.all(images.map(image => image.complete ? Promise.resolve() : new Promise<void>((resolve, reject) => {
+          image.addEventListener("load", () => resolve(), { once:true });
+          image.addEventListener("error", () => reject(new Error(`Unable to load ${image.src}`)), { once:true });
+        })));
+        const data = await toPng(canvas, { width:1600, height:900, canvasWidth:1600, canvasHeight:900, pixelRatio:1, cacheBust:true });
+        const page = pptx.addSlide();
+        page.addImage({ data, x:0, y:0, w:13.333333, h:7.5 });
+      }
+      const sessionSlug = activeSession ? `-${activeSession.id}` : "";
+      const fileName = `${activeDeck?.path.split("/").at(-1)?.replace(/^\d+-/, "") ?? "teaching-deck"}${sessionSlug}.pptx`;
+      await pptx.writeFile({ fileName });
+    } catch (error) {
+      console.error(error);
+      window.alert("The PowerPoint export could not be completed. Please try again.");
+    } finally {
+      setExporting(false);
     }
-    const sessionSlug = activeSession ? `-${activeSession.id}` : "";
-    const fileName = `${activeDeck?.path.split("/").at(-1)?.replace(/^\d+-/, "") ?? "teaching-deck"}${sessionSlug}.pptx`;
-    await pptx.writeFile({ fileName });
   }
 
   return <main className="workbench" data-deck-palette={palette} data-deck-font={typography}>
@@ -142,8 +160,9 @@ export function DeckWorkbench() {
       <section className="column notes-column"><div className="column-head"><span>Notes</span></div><div className="notes-current">{slide?.notes ? <div className="slide-notes"><ReactMarkdown remarkPlugins={[remarkGfm]}>{slide.notes}</ReactMarkdown></div> : <p className="notes-empty">No notes for this slide.</p>}</div><nav className="slide-list slide-list-scroll">{allSlides.map(item => <button key={item.path} className={`slide-row ${item.path === slide?.path ? "active" : ""}`} onClick={() => selectSlide(item)}><span>{item.global}</span><strong>{item.title}</strong></button>)}</nav></section>
       <section className="column deck-column"><div className="column-head"><span>Slides · {slide?.global} of {allSlides.length}</span></div><div className="deck-panel"><div className="stage" onDoubleClick={openPresentation}>{SlideComponent && <SlideRatio><SlideComponent /></SlideRatio>}</div><div className="thumbs">{allSlides.map(item => <button key={item.path} className={`thumb ${item.path === slide?.path ? "active" : ""}`} onClick={() => selectSlide(item)} aria-label={`Slide ${item.global}: ${item.title}`}><div className="thumb-frame"><CompleteSlidePreview component={item.component} /></div><span>{item.global}</span></button>)}</div></div></section>
     </div>
-    <div className="floating-actions"><button onClick={() => setSettingsOpen(true)} title="Deck style" aria-label="Deck style"><Palette size={17} /></button><button onClick={openPresentation} title="Present" aria-label="Present"><Maximize2 size={17} /></button><button onClick={exportPowerPoint} title="Export PowerPoint" aria-label="Export PowerPoint"><Download size={17} /></button></div>
+    <div className="floating-actions"><button onClick={() => setSettingsOpen(true)} title="Deck style" aria-label="Deck style"><Palette size={17} /></button><button onClick={openPresentation} title="Present" aria-label="Present"><Maximize2 size={17} /></button><button onClick={exportPowerPoint} disabled={exporting} title={exporting ? "Exporting PowerPoint" : "Export PowerPoint"} aria-label={exporting ? "Exporting PowerPoint" : "Export PowerPoint"}><Download size={17} /></button></div>
     {settingsOpen && <div className="modal-backdrop" onClick={() => setSettingsOpen(false)}><div className="style-modal" role="dialog" aria-modal="true" aria-label="Deck style settings" onClick={event => event.stopPropagation()}><div className="modal-head"><h2>Deck style</h2><button onClick={() => setSettingsOpen(false)} aria-label="Close deck style"><X size={18} /></button></div><div className="setting-group"><h3>Color palette</h3><div className="option-grid">{palettes.map(option => <button key={option} className={palette === option ? "selected" : ""} onClick={() => setPalette(option)}><span className={`palette-swatch ${option}`} /><span>{option}</span>{palette === option && <Check size={15} />}</button>)}</div></div><div className="setting-group"><h3>Typography</h3><div className="option-grid typography-options">{typographySets.map(option => <button key={option} className={typography === option ? "selected" : ""} onClick={() => setTypography(option)}><span className={`type-sample ${option}`}>Aa</span><span>{option}</span>{typography === option && <Check size={15} />}</button>)}</div></div></div></div>}
+    <div className="export-slides" aria-hidden="true">{allSlides.map(item => { const Component = item.component; return <div className="export-slide" data-export-slide={item.global} key={item.path}><SlidePlayback enabled={false} step={Number.POSITIVE_INFINITY} onMaxStepChange={ignoreBuildStep}><Component /></SlidePlayback></div>; })}</div>
     {fullscreen && SlideComponent && <div className="fullscreen"><SlidePlayback enabled step={buildStep} onMaxStepChange={step => setBuildMax(current => Math.max(current, step))}><SlideRatio><SlideComponent /></SlideRatio></SlidePlayback><div className="fs-controls"><button className="fs-close" onClick={() => setFullscreen(false)} aria-label="Exit presentation"><X /></button><button className="fs-prev" onClick={() => advance(-1)} aria-label="Previous part"><ChevronLeft /></button><button className="fs-next" onClick={() => advance(1)} aria-label="Next part"><ChevronRight /></button></div><div className="fs-carousel-zone" aria-label="Slide navigator"><div className="fs-carousel">{allSlides.map(item => <button key={item.path} className={`fs-thumb ${item.path === slide.path ? "active" : ""}`} onClick={() => selectSlide(item)} aria-label={`Go to slide ${item.global}: ${item.title}`}><div className="fs-thumb-frame"><CompleteSlidePreview component={item.component} /></div><span>{item.global}</span></button>)}</div></div></div>}
   </main>;
 }
