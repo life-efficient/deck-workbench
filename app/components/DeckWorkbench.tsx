@@ -61,7 +61,7 @@ const typographySets = ["modern", "editorial", "technical"] as const;
 const ignoreBuildStep = () => {};
 
 function CompleteSlidePreview({ component: Component }: { component: ComponentType }) {
-  return <SlidePlayback enabled={false} step={Number.POSITIVE_INFINITY} onMaxStepChange={ignoreBuildStep}><SlideRatio><Component /></SlideRatio></SlidePlayback>;
+  return <SlidePlayback enabled={false} step={Number.POSITIVE_INFINITY} onMaxStepChange={ignoreBuildStep}><div className="complete-slide-preview"><div className="complete-slide-preview-canvas"><Component /></div></div></SlidePlayback>;
 }
 
 function Picker({ label, value, options, onChange }: { label: string; value: string; options: { value: string; label: string }[]; onChange: (value: string) => void }) {

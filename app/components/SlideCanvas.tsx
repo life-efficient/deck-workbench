@@ -95,7 +95,7 @@ export function ComparisonSlide({ section, title, left, right, note }: { section
   return <Frame section={section} title={title} className="comparison-layout"><div className="layout-center"><div className="comparison-grid"><Reveal step={1}><div><h3>{left.title}</h3>{left.items.map(item => <p key={item}>{item}</p>)}</div></Reveal><Reveal step={2}><div><h3>{right.title}</h3>{right.items.map(item => <p key={item}>{item}</p>)}</div></Reveal></div>{note && <p className="layout-note text-secondary">{note}</p>}</div></Frame>;
 }
 
-export const MODERN_AI_STACK = ["Artificial intelligence", "Machine learning", "Neural networks", "Deep learning", "Transformers", "Large language models", "Agents", "Harnesses"];
+export const MODERN_AI_STACK = ["Artificial intelligence", "Models", "Machine learning", "Neural networks", "Deep learning", "Transformers", "Large language models", "Agents", "Harnesses"];
 
 export function StackSlide({ section, title, layers, allLayers = layers, rail, reveal = true }: { section: string; title: string; layers: string[]; allLayers?: string[]; rail?: string; reveal?: boolean }) {
   const active = new Set(layers);
@@ -111,8 +111,29 @@ export function EthicalPrinciplesSlide({ section, title, lead, principles }: { s
   return <Frame section={section} title={title} className="ethical-principles-layout"><div className="layout-center"><p className="ethical-principles-lead">{lead}</p><div className="ethical-principles-grid">{principles.map((principle, index) => <Reveal step={index + 1} key={principle.title}><div><span>{String(index + 1).padStart(2, "0")}</span><h3>{principle.title}</h3><p>{principle.body}</p></div></Reveal>)}</div></div></Frame>;
 }
 
-export function ModelExamplesSlide({ section, title, models }: { section: string; title: string; models: string[] }) {
-  return <Frame section={section} title={title} className="model-examples-layout"><div className="model-cloud">{models.map(model => <div key={model}>{model}</div>)}</div></Frame>;
+export function ModelExamplesSlide({ section, title, models, href }: { section: string; title: string; models: string[]; href?: string }) {
+  return <Frame section={section} title={title} className="model-examples-layout"><div className="model-cloud">{models.map(model => <div key={model}>{model}</div>)}</div>{href && <a className="model-reference-link" href={href} target="_blank" rel="noreferrer">Explore OpenAI’s current models <span aria-hidden="true">↗</span></a>}</Frame>;
+}
+
+function NetworkDiagram({ deep = false }: { deep?: boolean }) {
+  const columns = deep ? [3, 5, 6, 6, 6, 5, 3] : [3, 4, 3];
+  const points = columns.map((count, x) => Array.from({ length: count }, (_, y) => ({ x: 28 + x * (244 / (columns.length - 1)), y: 26 + y * (148 / Math.max(1, count - 1)) })));
+  return <svg className="network-diagram" viewBox="0 0 300 200" role="img" aria-label={deep ? "A deep neural network with many processing layers" : "A shallow neural network with an input, hidden and output layer"}>
+    {points.slice(0, -1).flatMap((column, index) => column.flatMap((from, fromIndex) => points[index + 1].map((to, toIndex) => <line key={`${index}-${fromIndex}-${toIndex}`} x1={from.x} y1={from.y} x2={to.x} y2={to.y} />)))}
+    {points.flatMap((column, index) => column.map((point, pointIndex) => <circle key={`${index}-${pointIndex}`} cx={point.x} cy={point.y} r={deep ? 5.5 : 8} />))}
+  </svg>;
+}
+
+export function NeuralNetworkSlide({ section, title }: { section: string; title: string }) {
+  return <Frame section={section} title={title} className="technical-definition-layout"><div className="technical-definition-copy"><p>Neural networks are a type of model that turn inputs into outputs by processing information <strong>layer by layer</strong>.</p><small>They are loosely inspired by connected neurons in the human brain—not a literal simulation of it.</small></div><div className="technical-diagram-card"><NetworkDiagram /><div className="diagram-labels"><span>Input</span><span>Processing layer</span><span>Output</span></div></div></Frame>;
+}
+
+export function DeepLearningSlide({ section, title }: { section: string; title: string }) {
+  return <Frame section={section} title={title} className="technical-definition-layout"><div className="technical-definition-copy"><p>Deep learning is machine learning using neural networks with <strong>many processing layers</strong>.</p><small>More layers let the model build increasingly complex representations from the data.</small></div><div className="technical-diagram-card"><NetworkDiagram deep /><div className="diagram-labels"><span>Input</span><span>Many hidden layers</span><span>Output</span></div></div></Frame>;
+}
+
+export function TransformerDefinitionSlide({ section, title }: { section: string; title: string }) {
+  return <Frame section={section} title={title} className="technical-definition-layout"><div className="technical-definition-copy"><p>A transformer is a neural-network architecture that uses <strong>attention</strong> to understand how parts of an input relate to one another.</p><small>Its parallel architecture made it practical to train the large language models we use today.</small></div><div className="transformer-diagram" role="img" aria-label="Simplified transformer architecture"><div className="transformer-flow input">Input tokens</div><div className="transformer-arrow">↑</div><div className="transformer-block"><strong>Feed-forward network</strong><span>Process each token</span></div><div className="transformer-arrow">↑</div><div className="transformer-block accent"><strong>Self-attention</strong><span>Connect relevant tokens</span></div><div className="transformer-arrow">↑</div><div className="transformer-flow">Token embeddings + position</div></div></Frame>;
 }
 
 export function ModelDefinitionSlide({ section, title, statement, examples }: { section: string; title: string; statement: string; examples: { input: string; output: string }[] }) {
@@ -120,11 +141,11 @@ export function ModelDefinitionSlide({ section, title, statement, examples }: { 
 }
 
 export function AgentDefinitionSlide({ section, title, points }: { section: string; title: string; points: { text: string; nested?: boolean }[] }) {
-  return <Frame section={section} title={title} className="agent-definition-layout"><div className="agent-definition-body"><p className="agent-lead">You have an agent when:</p><ul>{points.map((point, index) => <Reveal step={index + 1} key={point.text}><li className={point.nested ? "is-nested" : ""}>{point.text}</li></Reveal>)}</ul></div></Frame>;
+  return <Frame section={section} title={title} className="agent-definition-layout"><div className="agent-definition-body"><p className="agent-lead">You have an agent when:</p><div className="agent-point-grid">{points.map((point, index) => <Reveal step={index + 1} key={point.text}><div className={point.nested ? "agent-point is-nested" : "agent-point is-primary"}><span>{String(index + 1).padStart(2, "0")}</span><strong>{point.text}</strong></div></Reveal>)}</div></div></Frame>;
 }
 
 export function HarnessDefinitionSlide({ section, title, products, items }: { section: string; title: string; products: { name: string; logo: string }[]; items: { title: string; body: string }[] }) {
-  return <Frame section={section} title={title} className="harness-definition-layout"><div className="harness-product-strip">{products.map(product => <div key={product.name}><div className="harness-logo"><img src={product.logo} alt="" /></div><strong>{product.name}</strong></div>)}</div><p className="harness-lead">Harnesses support LLMs by doing the following things:</p><div className="idea-grid">{items.map((item, index) => <Reveal step={index + 1} key={item.title}><div><span>{String(index + 1).padStart(2, "0")}</span><h3>{item.title}</h3><p>{item.body}</p></div></Reveal>)}</div></Frame>;
+  return <Frame section={section} title={title} className="harness-definition-layout"><div className="harness-definition-body"><div className="harness-product-strip">{products.map(product => <div key={product.name}><div className="harness-logo"><img src={product.logo} alt="" /></div><strong>{product.name}</strong></div>)}</div><p className="harness-lead">Harnesses support LLMs by doing the following things:</p><div className="idea-grid">{items.map((item, index) => <Reveal step={index + 1} key={item.title}><div><span>{String(index + 1).padStart(2, "0")}</span><h3>{item.title}</h3><p>{item.body}</p></div></Reveal>)}</div></div></Frame>;
 }
 
 export function LoopSlide({ section, title, center, steps, checkpoint }: { section: string; title: string; center: string; steps: string[]; checkpoint?: string }) {
@@ -137,6 +158,38 @@ export function TimelineSlide({ section, title, events }: { section: string; tit
 
 export function StatSlide({ section, title, stat, label, breakdown, note }: { section: string; title: string; stat: string; label: string; breakdown: { value: string; label: string }[]; note?: string }) {
   return <Frame section={section} title={title} className="stat-layout"><div className="hero-stat"><strong>{stat}</strong><span>{label}</span></div><div className="stat-breakdown">{breakdown.map(item => <div key={item.label}><strong>{item.value}</strong><span>{item.label}</span></div>)}</div>{note && <p className="layout-note text-secondary">{note}</p>}</Frame>;
+}
+
+export function TokenizationSlide({ section, title, sentence, tokens }: { section: string; title: string; sentence: string; tokens: string[] }) {
+  return <Frame section={section} title={title} className="tokenization-layout"><div className="tokenization-stage"><div className="token-source"><span>Text</span><p>{sentence}</p></div><div className="tokenization-arrow"><strong>Tokenization</strong><div><i /></div></div><div className="token-pieces"><span>What the model processes</span><div>{tokens.map(token => <b key={token}>{token}</b>)}</div></div></div><p className="token-definition">A token is a small unit of text that a model processes—not necessarily a whole word.</p></Frame>;
+}
+
+export function TokenImportanceSlide({ section, title, items }: { section: string; title: string; items: { title: string; body: string }[] }) {
+  return <Frame section={section} title={title} className="token-importance-layout"><div className="token-importance-grid">{items.map((item, index) => <Reveal step={index + 1} key={item.title}><div><h3>{item.title}</h3><p>{item.body}</p></div></Reveal>)}</div></Frame>;
+}
+
+export function TokenCostSlide({ section, title, lead, items }: { section: string; title: string; lead: string; items: { title: string; body: string }[] }) {
+  return <Frame section={section} title={title} className="token-cost-layout"><p className="token-cost-lead">{lead}</p><div className="token-cost-grid">{items.map((item, index) => <Reveal step={index + 1} key={item.title}><div><span>{String(index + 1).padStart(2, "0")}</span><h3>{item.title}</h3><p>{item.body}</p></div></Reveal>)}</div></Frame>;
+}
+
+export function TokenTypesSlide({ section, title, items }: { section: string; title: string; items: { title: string; body: string; detail: string }[] }) {
+  return <Frame section={section} title={title} className="token-types-layout"><div className="token-types-grid">{items.map((item, index) => <Reveal step={index + 1} key={item.title}><article><h3>{item.title}</h3><p>{item.body}</p><small>{item.detail}</small></article></Reveal>)}</div></Frame>;
+}
+
+export function TokenMixSlide({ section, title }: { section: string; title: string }) {
+  return <Frame section={section} title={title} className="token-mix-layout"><div className="token-mix-body"><div className="token-mix-primary"><strong>99.5%</strong><span>Input tokens</span><small>The harness repeatedly supplies instructions, history, tools and working context.</small></div><div className="token-mix-secondary"><div><strong>90%</strong><span>of input was cached</span></div><div><strong>0.5%</strong><span>visible output</span></div><div><strong>199:1</strong><span>input to output</span></div></div><p>Illustrative real-world agent workload</p></div></Frame>;
+}
+
+export function PricingTableSlide({ section, title }: { section: string; title: string }) {
+  return <Frame section={section} title={title} className="pricing-table-layout"><div className="pricing-table"><div className="pricing-head"><span>Token type</span><span>Price per 1M tokens</span><span>Why the rate differs</span></div>{[
+    ["Uncached input", "$___", "New context the model must process"],
+    ["Cached input", "$___", "Exact repeated prefix computation can be reused"],
+    ["Output", "$___", "New tokens generated sequentially"],
+  ].map((row, index) => <Reveal step={index + 1} key={row[0]}><div className="pricing-row"><strong>{row[0]}</strong><b>{row[1]}</b><span>{row[2]}</span></div></Reveal>)}</div><p>Prices differ by model and change over time. Always name the model and pricing date.</p></Frame>;
+}
+
+export function SubscriptionEconomicsSlide({ section, title }: { section: string; title: string }) {
+  return <Frame section={section} title={title} className="subscription-layout"><div className="subscription-compare"><div><span>API</span><h3>Metered usage</h3><p>You pay according to the model and mix of input, cached-input and output tokens used.</p></div><div><span>Subscription</span><h3>Bundled product</h3><p>You pay a recurring price for access within product limits—not for a prepaid bucket of API tokens.</p></div></div><div className="subscription-case"><div><strong>≈1B</strong><span>tokens per week</span></div><i>→</i><div><strong>≈$4,000</strong><span>estimated API equivalent</span></div><i>→</i><div><strong>≈20×</strong><span>effective discount</span></div></div><small>Anecdotal case study. The result depends on the model, pricing date, token mix, plan and usage assumptions.</small></Frame>;
 }
 
 export function LayersSlide({ section, title, layers, packageLabel }: { section: string; title: string; layers: { title: string; body: string }[]; packageLabel?: string }) {

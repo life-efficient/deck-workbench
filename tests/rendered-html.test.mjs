@@ -24,8 +24,8 @@ test("multiple decks use hierarchical sparse ordering and React slides", async (
   const sections = (await readdir(new URL("../decks/010-applied-ethical-ai/section-notes/", import.meta.url), { withFileTypes: true })).filter(entry => entry.isDirectory() && /^\d{3}-/.test(entry.name));
   assert.equal(sections.length, 16); assert.equal(sections[0].name, "010-understanding-ai-in-2026");
   const slides = await readdir(new URL("../decks/010-applied-ethical-ai/section-notes/010-understanding-ai-in-2026/slides/", import.meta.url));
-  assert.deepEqual(slides.slice(0, 4), ["010-what-is-a-model", "020-what-is-a-model", "030-stack-artificial-intelligence", "040-what-is-artificial-intelligence"]);
-  const component = await readFile(new URL("../decks/010-applied-ethical-ai/section-notes/010-understanding-ai-in-2026/slides/010-what-is-a-model/Slide.tsx", import.meta.url), "utf8");
+  assert.deepEqual(slides.slice(0, 5), ["010-stack-artificial-intelligence", "020-what-is-artificial-intelligence", "030-stack-models", "040-what-is-a-model-examples", "050-what-is-a-model-definition"]);
+  const component = await readFile(new URL("../decks/010-applied-ethical-ai/section-notes/010-understanding-ai-in-2026/slides/040-what-is-a-model-examples/Slide.tsx", import.meta.url), "utf8");
   assert.match(component, /ModelExamplesSlide/);
 });
 
@@ -65,11 +65,14 @@ test("fixed-ratio React slides, themes, and fullscreen controls are present", as
   assert.match(component, /event\.key === "Escape"/); assert.match(component, /ArrowRight/); assert.match(component, /react-markdown/); assert.match(component, /Deck style settings/);
   assert.match(component, /buildStep < buildMax/); assert.match(component, /SlidePlayback enabled/); assert.match(component, /advance\(-1\)/);
   assert.match(component, /CompleteSlidePreview/); assert.match(component, /enabled=\{false\}/); assert.match(component, /Number\.POSITIVE_INFINITY/);
+  assert.match(component, /complete-slide-preview-canvas/);
   assert.match(component, /fs-carousel-zone/); assert.match(component, /Go to slide/);
   assert.match(css, /width:1600px/); assert.match(css, /height:900px/); assert.match(css, /transform-origin:top left/); assert.match(css, /container-type:size/); assert.match(css, /\.text-h1/); assert.match(css, /\.text-eyebrow/); assert.match(css, /\.text-b2/); assert.match(css, /data-deck-palette="ocean"/); assert.match(css, /data-deck-font="editorial"/);
   assert.match(css, /\.deck-panel \{[^}]*flex:1 1 auto/);
   assert.match(css, /\.reveal-fragment\.is-hidden/);
   assert.match(css, /\.fs-carousel-zone:hover \.fs-carousel/);
+  assert.match(css, /\.complete-slide-preview-canvas \{[^}]*width:1600px[^}]*height:900px[^}]*transform:scale\(\.09375\)/);
+  assert.match(css, /\.fs-thumb-frame \{[^}]*position:relative/);
 });
 
 test("shared layouts use numbered progressive reveal fragments", async () => {
@@ -90,7 +93,7 @@ test("primary deck contains curated early slides plus later-session coverage and
       try { await readFile(new URL(`../decks/010-applied-ethical-ai/section-notes/${sectionName}/slides/${folder.name}/Slide.tsx`, import.meta.url), "utf8"); count += 1; } catch {}
     }
   }
-  assert.equal(count, 43);
+  assert.equal(count, 46);
   const demoComponents = [];
   for (const section of ["010-recognising-what-ai-can-do", "020-using-ai-with-judgment"]) {
     const folders = await readdir(new URL(`../decks/020-demo-ai-literacy/section-notes/${section}/slides/`, import.meta.url), { withFileTypes: true });
