@@ -24,7 +24,7 @@ test("multiple decks use hierarchical sparse ordering and React slides", async (
   const sections = (await readdir(new URL("../decks/010-applied-ethical-ai/section-notes/", import.meta.url), { withFileTypes: true })).filter(entry => entry.isDirectory() && /^\d{3}-/.test(entry.name));
   assert.equal(sections.length, 16); assert.equal(sections[0].name, "010-what-modern-ai-is");
   const slides = await readdir(new URL("../decks/010-applied-ethical-ai/section-notes/010-what-modern-ai-is/slides/", import.meta.url));
-  assert.deepEqual(slides.slice(0, 3), ["010-what-is-a-model", "020-what-is-a-model", "030-what-is-machine-learning"]);
+  assert.deepEqual(slides.slice(0, 4), ["010-what-is-a-model", "020-what-is-a-model", "030-the-modern-ai-stack", "040-what-is-machine-learning"]);
   const component = await readFile(new URL("../decks/010-applied-ethical-ai/section-notes/010-what-modern-ai-is/slides/010-what-is-a-model/Slide.tsx", import.meta.url), "utf8");
   assert.match(component, /ModelExamplesSlide/);
 });
@@ -48,9 +48,10 @@ test("file-backed sessions select outline ranges and control optional framing", 
     readFile(new URL("../app/components/DeckWorkbench.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
   ]);
-  assert.equal(sessions.length, 4);
+  assert.equal(sessions.length, 6);
   assert.deepEqual([sessions[0].sectionStart, sessions[0].sectionEnd], [1, 2]);
-  assert.deepEqual([sessions[3].sectionStart, sessions[3].sectionEnd], [9, 16]);
+  assert.deepEqual([sessions[3].sectionStart, sessions[3].sectionEnd], [9, 11]);
+  assert.deepEqual([sessions[5].sectionStart, sessions[5].sectionEnd], [14, 16]);
   assert.equal(sessions.every(session => session.includePreOutro), true);
   assert.match(component, /visibleSections = activeSession/);
   assert.match(component, /sessionSlug/);

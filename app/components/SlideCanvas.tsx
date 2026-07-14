@@ -92,11 +92,19 @@ export function GridSlide({ section, title, items, note }: { section: string; ti
 }
 
 export function ModelExamplesSlide({ section, title, models }: { section: string; title: string; models: string[] }) {
-  return <Frame section={section} title={title} className="model-examples-layout"><div className="model-cloud">{models.map((model, index) => <Reveal step={index + 1} key={model}><div>{model}</div></Reveal>)}</div></Frame>;
+  return <Frame section={section} title={title} className="model-examples-layout"><div className="model-cloud">{models.map(model => <div key={model}>{model}</div>)}</div></Frame>;
 }
 
 export function ModelDefinitionSlide({ section, title, statement, examples }: { section: string; title: string; statement: string; examples: { input: string; output: string }[] }) {
-  return <Frame section={section} title={title} className="model-definition-layout"><div className="model-definition-body"><Reveal step={1}><p className="model-definition-statement">{statement}</p></Reveal><div className="model-example-grid">{examples.map((example, index) => <Reveal step={index + 2} key={`${example.input}-${example.output}`}><div><span>{example.input}</span><b>→</b><strong>{example.output}</strong></div></Reveal>)}</div></div></Frame>;
+  return <Frame section={section} title={title} className="model-definition-layout"><div className="model-definition-body"><p className="model-definition-statement">{statement}</p><p className="model-example-intro">Here are some examples you’re probably familiar with</p><div className="model-example-table"><div className="model-table-head"><span>Input</span><b>→</b><span>Output</span></div>{examples.map((example, index) => <Reveal step={index + 1} key={`${example.input}-${example.output}`}><div className="model-table-row"><span>{example.input}</span><b>→</b><strong>{example.output}</strong></div></Reveal>)}</div></div></Frame>;
+}
+
+export function AgentDefinitionSlide({ section, title, points }: { section: string; title: string; points: { text: string; nested?: boolean }[] }) {
+  return <Frame section={section} title={title} className="agent-definition-layout"><div className="agent-definition-body"><p className="agent-lead">You have an agent when:</p><ul>{points.map((point, index) => <Reveal step={index + 1} key={point.text}><li className={point.nested ? "is-nested" : ""}>{point.text}</li></Reveal>)}</ul></div></Frame>;
+}
+
+export function HarnessDefinitionSlide({ section, title, products, items }: { section: string; title: string; products: { name: string; logo: string }[]; items: { title: string; body: string }[] }) {
+  return <Frame section={section} title={title} className="harness-definition-layout"><div className="harness-product-strip">{products.map(product => <div key={product.name}><div className="harness-logo"><img src={product.logo} alt="" /></div><strong>{product.name}</strong></div>)}</div><p className="harness-lead">Harnesses support LLMs by doing the following things:</p><div className="idea-grid">{items.map((item, index) => <Reveal step={index + 1} key={item.title}><div><span>{String(index + 1).padStart(2, "0")}</span><h3>{item.title}</h3><p>{item.body}</p></div></Reveal>)}</div></Frame>;
 }
 
 export function LoopSlide({ section, title, center, steps, checkpoint }: { section: string; title: string; center: string; steps: string[]; checkpoint?: string }) {
