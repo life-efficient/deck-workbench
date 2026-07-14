@@ -67,7 +67,7 @@ test("fixed-ratio React slides, themes, and fullscreen controls are present", as
   assert.match(component, /CompleteSlidePreview/); assert.match(component, /enabled=\{false\}/); assert.match(component, /Number\.POSITIVE_INFINITY/);
   assert.match(component, /complete-slide-preview-canvas/);
   assert.match(component, /fs-carousel-zone/); assert.match(component, /Go to slide/);
-  assert.match(css, /width:1600px/); assert.match(css, /height:900px/); assert.match(css, /transform-origin:top left/); assert.match(css, /container-type:size/); assert.match(css, /\.text-h1/); assert.match(css, /\.text-eyebrow/); assert.match(css, /\.text-b2/); assert.match(css, /data-deck-palette="ocean"/); assert.match(css, /data-deck-font="editorial"/);
+  assert.match(css, /width:1600px/); assert.match(css, /height:900px/); assert.match(css, /transform-origin:top left/); assert.match(css, /container-type:size/); assert.match(css, /\.text-h1/); assert.match(css, /\.text-eyebrow/); assert.match(css, /\.text-b2/); assert.match(css, /data-deck-palette="bio"/); assert.match(css, /data-deck-palette="ocean"/); assert.match(css, /data-deck-font="editorial"/);
   assert.match(css, /\.deck-panel \{[^}]*flex:1 1 auto/);
   assert.match(css, /\.reveal-fragment\.is-hidden/);
   assert.match(css, /\.fs-carousel-zone:hover \.fs-carousel/);

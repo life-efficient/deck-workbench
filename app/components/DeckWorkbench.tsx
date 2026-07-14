@@ -56,7 +56,7 @@ function reSections(markdown: string) {
   return markdown.split(/(?=^## \d+\. )/m).slice(1).map(block => ({ title: block.match(/^## \d+\. (.+)$/m)?.[1] ?? "Untitled", markdown: block.trim() }));
 }
 
-const palettes = ["paper", "ink", "ocean"] as const;
+const palettes = ["paper", "bio", "ink", "ocean"] as const;
 const typographySets = ["modern", "editorial", "technical"] as const;
 const ignoreBuildStep = () => {};
 
@@ -122,7 +122,7 @@ export function DeckWorkbench() {
 
   async function exportPowerPoint() {
     const pptx = new PptxGenJS(); pptx.layout = "LAYOUT_WIDE"; pptx.author = activeDeck?.title ?? "Teaching Deck"; pptx.subject = activeDeck?.title ?? "Teaching Deck";
-    const colors = palette === "ocean" ? { bg: "EAF3F7", ink: "102A37", accent: "167A9B" } : palette === "ink" ? { bg: "16181C", ink: "F5F3EB", accent: "98B7FF" } : { bg: "F5F2EA", ink: "16181B", accent: "B33A2B" };
+    const colors = palette === "bio" ? { bg: "FBFAF4", ink: "183129", accent: "2F6B4F" } : palette === "ocean" ? { bg: "EAF3F7", ink: "102A37", accent: "167A9B" } : palette === "ink" ? { bg: "16181C", ink: "F5F3EB", accent: "98B7FF" } : { bg: "F5F2EA", ink: "16181B", accent: "B33A2B" };
     const fontFace = typography === "editorial" ? "Georgia" : typography === "technical" ? "Aptos Mono" : "Aptos";
     for (const item of allSlides) {
       const page = pptx.addSlide(); page.background = { color: colors.bg };
