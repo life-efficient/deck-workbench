@@ -90,3 +90,13 @@ npm test
 ```
 
 This builds the app and verifies the multi-deck filesystem, deck-specific framing slides, session ranges, fixed rendering, presentation controls, and progressive reveals.
+
+## Included skill
+
+`skills/dispatch-deck-sections` creates separate interactive Codex tasks for parallel section review. Install it by linking the repository-owned folder into the active Codex skills directory:
+
+```bash
+ln -s "$PWD/skills/dispatch-deck-sections" "$HOME/.codex/skills/dispatch-deck-sections"
+```
+
+The skill defaults to the first 10 outline sections unless the user requests another count, range, or selection.
