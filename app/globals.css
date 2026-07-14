@@ -122,7 +122,9 @@ button { font:inherit; }
 .ethical-principles-grid h3 { margin:0 0 1.1cqh; font-size:2.55cqh; line-height:1.12; }
 .ethical-principles-grid p { margin:0; color:var(--deck-muted); font-size:1.95cqh; line-height:1.3; }
 .model-cloud { flex:1; display:grid; grid-template-columns:repeat(4,1fr); gap:1.7cqh 1.25cqw; align-content:center; padding-bottom:4.6cqh; }
-.model-cloud>div { min-height:15cqh; display:grid; place-items:center; padding:1.5cqh 1cqw; border:1px solid color-mix(in srgb,var(--deck-ink) 16%,transparent); border-top:.65cqh solid var(--deck-accent); background:color-mix(in srgb,var(--deck-ink) 5%,transparent); font-size:3.05cqh; font-weight:760; text-align:center; letter-spacing:-.025em; }
+.model-cloud>div { min-height:15cqh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.8cqh; padding:1.5cqh 1cqw; border:1px solid color-mix(in srgb,var(--deck-ink) 16%,transparent); border-top:.65cqh solid var(--deck-accent); background:color-mix(in srgb,var(--deck-ink) 5%,transparent); text-align:center; }
+.model-cloud strong { font-size:3.05cqh; font-weight:760; letter-spacing:-.025em; }
+.model-cloud small { color:var(--deck-muted); font-size:1.65cqh; font-weight:650; letter-spacing:.02em; }
 .model-reference-link { position:absolute; right:6.5cqw; bottom:8.6cqh; color:var(--deck-accent); font-size:1.85cqh; font-weight:750; text-decoration:none; border-bottom:1px solid color-mix(in srgb,var(--deck-accent) 48%,transparent); }
 .model-reference-link:hover { border-bottom-color:var(--deck-accent); }
 .technical-definition-layout { display:grid; grid-template-columns:1fr 1fr; grid-template-rows:auto auto 1fr auto; column-gap:4.5cqw; }

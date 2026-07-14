@@ -111,8 +111,8 @@ export function EthicalPrinciplesSlide({ section, title, lead, principles }: { s
   return <Frame section={section} title={title} className="ethical-principles-layout"><div className="layout-center"><p className="ethical-principles-lead">{lead}</p><div className="ethical-principles-grid">{principles.map((principle, index) => <Reveal step={index + 1} key={principle.title}><div><span>{String(index + 1).padStart(2, "0")}</span><h3>{principle.title}</h3><p>{principle.body}</p></div></Reveal>)}</div></div></Frame>;
 }
 
-export function ModelExamplesSlide({ section, title, models, href }: { section: string; title: string; models: string[]; href?: string }) {
-  return <Frame section={section} title={title} className="model-examples-layout"><div className="model-cloud">{models.map(model => <div key={model}>{model}</div>)}</div>{href && <a className="model-reference-link" href={href} target="_blank" rel="noreferrer">Explore OpenAI’s current models <span aria-hidden="true">↗</span></a>}</Frame>;
+export function ModelExamplesSlide({ section, title, models, href }: { section: string; title: string; models: { name: string; lab: string }[]; href?: string }) {
+  return <Frame section={section} title={title} className="model-examples-layout"><div className="model-cloud">{models.map(model => <div key={model.name}><strong>{model.name}</strong><small>{model.lab}</small></div>)}</div>{href && <a className="model-reference-link" href={href} target="_blank" rel="noreferrer">Explore OpenAI’s current models <span aria-hidden="true">↗</span></a>}</Frame>;
 }
 
 function NetworkDiagram({ deep = false }: { deep?: boolean }) {
