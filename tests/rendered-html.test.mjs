@@ -90,3 +90,14 @@ test("the bundled demonstration deck contains four slides", async () => {
   }
   assert.equal(demoComponents.length, 4);
 });
+
+test("development uses a deterministic high-numbered default port", async () => {
+  const [packageJson, script] = await Promise.all([
+    readFile(new URL("../package.json", import.meta.url), "utf8").then(JSON.parse),
+    readFile(new URL("../scripts/dev.mjs", import.meta.url), "utf8"),
+  ]);
+  assert.equal(packageJson.scripts.dev, "node scripts/dev.mjs");
+  assert.match(script, /DEFAULT_PORT = 43173/);
+  assert.match(script, /--port/);
+  assert.match(script, /process\.env\.PORT/);
+});

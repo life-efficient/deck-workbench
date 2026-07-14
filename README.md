@@ -8,10 +8,10 @@ The workbench and private course content are versioned separately. This reposito
 
 ```bash
 npm install
-npm run dev -- --port 3001
+npm run dev
 ```
 
-Open `http://localhost:3001/`.
+The workbench opens at `http://localhost:43173/` by default. To request a different port, use `PORT=45000 npm run dev` or `npm run dev -- --port 45000`.
 
 ## Add a private deck repository
 
