@@ -73,10 +73,12 @@ test("fixed-ratio React slides, themes, and fullscreen controls are present", as
 });
 
 test("shared layouts use numbered progressive reveal fragments", async () => {
-  const canvas = await readFile(new URL("../app/components/SlideCanvas.tsx", import.meta.url), "utf8");
+  const [canvas, css] = await Promise.all([readFile(new URL("../app/components/SlideCanvas.tsx", import.meta.url), "utf8"), readFile(new URL("../app/globals.css", import.meta.url), "utf8")]);
   assert.match(canvas, /export function Reveal/); assert.match(canvas, /PlaybackContext/);
   assert.match(canvas, /ProcessSlide[\s\S]*Reveal step=\{index \+ 1\}/);
   assert.match(canvas, /GridSlide[\s\S]*Reveal step=\{index \+ 1\}/);
+  assert.match(canvas, /MODERN_AI_STACK/); assert.match(canvas, /allLayers\.map/); assert.match(canvas, /is-future/);
+  assert.match(css, /\.stack-layers>div\.is-future/); assert.match(canvas, /viewBox="0 0 24 180"/);
 });
 
 test("primary deck contains curated early slides plus later-session coverage and demo contains four", async () => {
