@@ -91,6 +91,10 @@ export function GridSlide({ section, title, items, note }: { section: string; ti
   return <Frame section={section} title={title} className="grid-layout"><div className="layout-center"><div className="idea-grid">{items.map((item, index) => <Reveal step={index + 1} key={item.title}><div><span>{String(index + 1).padStart(2, "0")}</span><h3>{item.title}</h3><p>{item.body}</p></div></Reveal>)}</div>{note && <p className="layout-note text-secondary">{note}</p>}</div></Frame>;
 }
 
+export function EthicalPrinciplesSlide({ section, title, lead, principles }: { section: string; title: string; lead: string; principles: { title: string; body: string }[] }) {
+  return <Frame section={section} title={title} className="ethical-principles-layout"><div className="layout-center"><p className="ethical-principles-lead">{lead}</p><div className="ethical-principles-grid">{principles.map((principle, index) => <Reveal step={index + 1} key={principle.title}><div><span>{String(index + 1).padStart(2, "0")}</span><h3>{principle.title}</h3><p>{principle.body}</p></div></Reveal>)}</div></div></Frame>;
+}
+
 export function ModelExamplesSlide({ section, title, models }: { section: string; title: string; models: string[] }) {
   return <Frame section={section} title={title} className="model-examples-layout"><div className="model-cloud">{models.map(model => <div key={model}>{model}</div>)}</div></Frame>;
 }
@@ -111,8 +115,8 @@ export function LoopSlide({ section, title, center, steps, checkpoint }: { secti
   return <Frame section={section} title={title} className="loop-layout"><div className="loop-ring"><div className="loop-center">{center}</div>{steps.map((step, index) => <div className={`loop-node node-${index + 1}`} key={step}><span>{index + 1}</span>{step}</div>)}</div>{checkpoint && <div className="checkpoint">{checkpoint}</div>}</Frame>;
 }
 
-export function TimelineSlide({ section, title, events, branch }: { section: string; title: string; events: { date: string; title: string; detail: string }[]; branch?: string }) {
-  return <Frame section={section} title={title} className="timeline-layout"><div className="layout-center"><div className="timeline">{events.map((event, index) => <Reveal step={index + 1} key={event.date}><div className="timeline-event"><time>{event.date}</time><h3>{event.title}</h3><p>{event.detail}</p></div></Reveal>)}</div>{branch && <Reveal step={events.length + 1}><div className="timeline-branch">{branch}</div></Reveal>}</div></Frame>;
+export function TimelineSlide({ section, title, events }: { section: string; title: string; events: { date: string; title: string; detail: string }[] }) {
+  return <Frame section={section} title={title} className="timeline-layout"><div className="timeline">{events.map((event, index) => <Reveal step={index + 1} key={`${event.date}-${event.title}`}><div className="timeline-event"><div className="timeline-card"><time>{event.date}</time><h3>{event.title}</h3><p>{event.detail}</p></div><i aria-hidden="true" /></div></Reveal>)}</div></Frame>;
 }
 
 export function StatSlide({ section, title, stat, label, breakdown, note }: { section: string; title: string; stat: string; label: string; breakdown: { value: string; label: string }[]; note?: string }) {
