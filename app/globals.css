@@ -89,6 +89,9 @@ button { font:inherit; }
 .statement-layout blockquote { margin:auto 5cqw; align-self:center; max-width:78%; font-family:var(--deck-font); font-size:5.2cqh; line-height:1.18; letter-spacing:-.025em; font-style:italic; text-align:center; color:var(--deck-ink); }
 .statement-layout blockquote::before { content:"“"; color:var(--deck-accent); }.statement-layout blockquote::after { content:"”"; color:var(--deck-accent); }
 .statement-note { align-self:center; margin:3cqh 0 auto; max-width:66%; text-align:center; font-size:2.25cqh; line-height:1.35; }
+.definition-body { min-height:0; flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:0 8cqw 5cqh; text-align:center; }
+.definition-body p { margin:0; max-width:90%; font-size:5.1cqh; line-height:1.16; letter-spacing:-.035em; font-weight:730; }
+.definition-body small { display:block; margin-top:3cqh; max-width:72%; color:var(--deck-muted); font-size:2.35cqh; line-height:1.35; }
 .process-row { display:flex; align-items:stretch; gap:1.25cqw; margin-top:2cqh; }
 .process-step { flex:1; min-width:0; position:relative; padding:2.2cqh 1.2cqw; border-top:.55cqh solid var(--deck-accent); background:color-mix(in srgb,var(--deck-ink) 6%,transparent); }
 .process-step:not(:last-child)::after { content:"→"; position:absolute; right:-1.05cqw; top:45%; color:var(--deck-accent); font-size:2.7cqh; z-index:2; }
@@ -106,8 +109,7 @@ button { font:inherit; }
 .ethical-principles-lead { margin:0 auto 2.6cqh; max-width:84%; font-size:2.75cqh; line-height:1.28; font-weight:650; text-align:center; }
 .ethical-principles-grid { display:grid; grid-template-columns:repeat(6,1fr); gap:1.1cqw; }
 .ethical-principles-grid>div { min-height:25cqh; padding:2.2cqh 1.25cqw; background:color-mix(in srgb,var(--deck-ink) 5%,transparent); border-top:.55cqh solid var(--deck-accent); }
-.ethical-principles-grid>div:first-child { grid-column:1 / span 2; }.ethical-principles-grid>div:nth-child(2) { grid-column:3 / span 2; }.ethical-principles-grid>div:nth-child(3) { grid-column:5 / span 2; }
-.ethical-principles-grid>div:nth-child(4) { grid-column:2 / span 2; }.ethical-principles-grid>div:nth-child(5) { grid-column:4 / span 2; }
+.ethical-principles-grid>div { grid-column:span 2; }
 .ethical-principles-grid span { display:block; margin-bottom:1.2cqh; color:var(--deck-accent); font-size:1.7cqh; font-weight:800; }
 .ethical-principles-grid h3 { margin:0 0 1.1cqh; font-size:2.55cqh; line-height:1.12; }
 .ethical-principles-grid p { margin:0; color:var(--deck-muted); font-size:1.95cqh; line-height:1.3; }

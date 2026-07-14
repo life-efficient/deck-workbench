@@ -24,7 +24,7 @@ test("multiple decks use hierarchical sparse ordering and React slides", async (
   const sections = (await readdir(new URL("../decks/010-applied-ethical-ai/section-notes/", import.meta.url), { withFileTypes: true })).filter(entry => entry.isDirectory() && /^\d{3}-/.test(entry.name));
   assert.equal(sections.length, 16); assert.equal(sections[0].name, "010-what-modern-ai-is");
   const slides = await readdir(new URL("../decks/010-applied-ethical-ai/section-notes/010-what-modern-ai-is/slides/", import.meta.url));
-  assert.deepEqual(slides.slice(0, 4), ["010-what-is-a-model", "020-what-is-a-model", "030-the-modern-ai-stack", "040-what-is-machine-learning"]);
+  assert.deepEqual(slides.slice(0, 4), ["010-what-is-a-model", "020-what-is-a-model", "030-stack-artificial-intelligence", "040-what-is-artificial-intelligence"]);
   const component = await readFile(new URL("../decks/010-applied-ethical-ai/section-notes/010-what-modern-ai-is/slides/010-what-is-a-model/Slide.tsx", import.meta.url), "utf8");
   assert.match(component, /ModelExamplesSlide/);
 });
@@ -87,7 +87,7 @@ test("primary deck contains curated early slides plus later-session coverage and
       try { await readFile(new URL(`../decks/010-applied-ethical-ai/section-notes/${sectionName}/slides/${folder.name}/Slide.tsx`, import.meta.url), "utf8"); count += 1; } catch {}
     }
   }
-  assert.equal(count, 31);
+  assert.equal(count, 43);
   const demoComponents = [];
   for (const section of ["010-recognising-what-ai-can-do", "020-using-ai-with-judgment"]) {
     const folders = await readdir(new URL(`../decks/020-demo-ai-literacy/section-notes/${section}/slides/`, import.meta.url), { withFileTypes: true });

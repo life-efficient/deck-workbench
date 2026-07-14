@@ -75,6 +75,10 @@ export function StatementSlide({ section, title, statement, note }: { section: s
   return <Frame section={section} title={title} className="statement-layout"><blockquote>{statement}</blockquote>{note && <p className="statement-note text-secondary">{note}</p>}</Frame>;
 }
 
+export function DefinitionSlide({ section, title, definition, note }: { section: string; title: string; definition: string; note?: string }) {
+  return <Frame section={section} title={title} className="definition-layout"><div className="definition-body"><p>{definition}</p>{note && <small>{note}</small>}</div></Frame>;
+}
+
 export function ProcessSlide({ section, title, steps, note }: { section: string; title: string; steps: string[]; note?: string }) {
   return <Frame section={section} title={title} className="process-layout"><div className="layout-center"><div className="process-row">{steps.map((step, index) => <Reveal step={index + 1} key={step}><div className="process-step"><span>{String(index + 1).padStart(2, "0")}</span><strong>{step}</strong></div></Reveal>)}</div>{note && <p className="layout-note text-secondary">{note}</p>}</div></Frame>;
 }
@@ -83,8 +87,9 @@ export function ComparisonSlide({ section, title, left, right, note }: { section
   return <Frame section={section} title={title} className="comparison-layout"><div className="layout-center"><div className="comparison-grid"><Reveal step={1}><div><h3>{left.title}</h3>{left.items.map(item => <p key={item}>{item}</p>)}</div></Reveal><Reveal step={2}><div><h3>{right.title}</h3>{right.items.map(item => <p key={item}>{item}</p>)}</div></Reveal></div>{note && <p className="layout-note text-secondary">{note}</p>}</div></Frame>;
 }
 
-export function StackSlide({ section, title, layers, rail }: { section: string; title: string; layers: string[]; rail?: string }) {
-  return <Frame section={section} title={title} className="stack-layout"><div className="stack-wrap"><div className="stack-layers">{layers.map((layer, index) => <Reveal step={index + 1} key={layer}><div style={{ width: `${92 - index * (58 / Math.max(1, layers.length - 1))}%` }}><span>{layer}</span></div></Reveal>)}</div>{rail && <aside>{rail}</aside>}</div></Frame>;
+export function StackSlide({ section, title, layers, rail, totalLayers = layers.length, reveal = true }: { section: string; title: string; layers: string[]; rail?: string; totalLayers?: number; reveal?: boolean }) {
+  const layer = (name: string, index: number) => <div key={name} style={{ width: `${92 - index * (58 / Math.max(1, totalLayers - 1))}%` }}><span>{name}</span></div>;
+  return <Frame section={section} title={title} className="stack-layout"><div className="stack-wrap"><div className="stack-layers">{layers.map((name, index) => reveal ? <Reveal step={index + 1} key={name}>{layer(name, index)}</Reveal> : layer(name, index))}</div>{rail && <aside>{rail}</aside>}</div></Frame>;
 }
 
 export function GridSlide({ section, title, items, note }: { section: string; title: string; items: { title: string; body: string }[]; note?: string }) {
