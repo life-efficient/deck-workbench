@@ -44,6 +44,9 @@ export default defineConfig(async () => {
   const { cloudflare } = await import("@cloudflare/vite-plugin");
 
   return {
+    // External deck repositories are linked under decks/. Preserve the linked
+    // path so their relative imports resolve against the workbench contract.
+    resolve: { preserveSymlinks: true },
     server: isCodexSeatbeltSandbox
       ? { watch: { useFsEvents: false, usePolling: true } }
       : undefined,

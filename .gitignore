@@ -41,3 +41,6 @@ next-env.d.ts
 /.wrangler/
 /outputs/
 /work/
+
+# Private or external deck repositories linked into the local workbench.
+/decks/010-applied-ethical-ai

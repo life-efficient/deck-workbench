@@ -2,6 +2,8 @@
 
 A local workbench for turning canonical Markdown outlines into editable React slide decks. It supports multiple decks, optional deck-specific framing slides, independently exportable sessions, freeform slide notes, progressive reveals, fullscreen presentation, and PowerPoint export without a database.
 
+The workbench and private course content are versioned separately. This repository includes only generic application code and demonstration content. Private deck repositories can be linked locally without becoming part of this repository.
+
 ## Run it
 
 ```bash
@@ -11,11 +13,19 @@ npm run dev -- --port 3001
 
 Open `http://localhost:3001/`.
 
+## Link an external deck
+
+```bash
+npm run link:deck -- /absolute/path/to/course-repository 010-course-name
+```
+
+The command creates a local filesystem link under `decks/`. Add the chosen deck folder name to `.gitignore` when the deck must remain private. Linked React slides are compiled and refreshed like built-in decks, but their files and Git history stay in their own repository.
+
 ## Filesystem contract
 
 ```text
 decks/
-  010-applied-ethical-ai/
+  010-private-course/  -> /path/to/private-course-repository
     outline.md
     intro.tsx
     intro.md
@@ -35,7 +45,7 @@ decks/
             Slide.tsx
             notes.md
             assets/
-  020-another-deck/
+  020-demo-deck/
     outline.md
     section-notes/...
 ```
