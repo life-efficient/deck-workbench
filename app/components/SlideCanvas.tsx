@@ -79,6 +79,10 @@ export function DefinitionSlide({ section, title, definition, note }: { section:
   return <Frame section={section} title={title} className="definition-layout"><div className="definition-body"><p>{definition}</p>{note && <small>{note}</small>}</div></Frame>;
 }
 
+export function ArtificialIntelligenceSlide({ section, title, softwareExamples, aiExamples }: { section: string; title: string; softwareExamples: string[]; aiExamples: string[] }) {
+  return <Frame section={section} title={title} className="ai-definition-layout"><div className="ai-definition-rows"><Reveal step={1}><section className="ai-definition-row software-row"><div className="ai-definition-copy"><span>Conventional software</span><p>For many tasks, we can write <strong>step-by-step instructions as code</strong>.</p><small>This is what software has been good at for decades.</small></div><div className="ai-example-grid software-examples">{softwareExamples.map(example => <div key={example}>{example}</div>)}</div></section></Reveal><Reveal step={2}><section className="ai-definition-row intelligence-row"><div className="ai-definition-copy"><span>Artificial intelligence</span><p>AI gets computers to perform tasks where it is <strong>difficult to write the step-by-step rules for how humans do them</strong>.</p></div><div className="ai-example-grid intelligence-examples">{aiExamples.map(example => <div key={example}>{example}</div>)}</div></section></Reveal></div></Frame>;
+}
+
 export function ProcessSlide({ section, title, steps, note }: { section: string; title: string; steps: string[]; note?: string }) {
   return <Frame section={section} title={title} className="process-layout"><div className="layout-center"><div className="process-row">{steps.map((step, index) => <Reveal step={index + 1} key={step}><div className="process-step"><span>{String(index + 1).padStart(2, "0")}</span><strong>{step}</strong></div></Reveal>)}</div>{note && <p className="layout-note text-secondary">{note}</p>}</div></Frame>;
 }
