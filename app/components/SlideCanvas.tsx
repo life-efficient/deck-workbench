@@ -92,7 +92,7 @@ export const MODERN_AI_STACK = ["Artificial intelligence", "Machine learning", "
 export function StackSlide({ section, title, layers, allLayers = layers, rail, reveal = true }: { section: string; title: string; layers: string[]; allLayers?: string[]; rail?: string; reveal?: boolean }) {
   const active = new Set(layers);
   const layer = (name: string, index: number) => <div key={name} className={active.has(name) ? "is-discussed" : "is-future"} style={{ width: `${92 - index * (58 / Math.max(1, allLayers.length - 1))}%` }}><span>{name}</span></div>;
-  return <Frame section={section} title={title} className="stack-layout"><div className="stack-wrap"><div className="stack-layers">{allLayers.map((name, index) => reveal && active.has(name) ? <Reveal step={index + 1} key={name}>{layer(name, index)}</Reveal> : layer(name, index))}</div>{rail && <aside><svg aria-hidden="true" viewBox="0 0 24 180" preserveAspectRatio="none"><path d="M12 176V10M4 22l8-12 8 12" /></svg><span>{rail}</span></aside>}</div></Frame>;
+  return <Frame section={section} title={title} className="stack-layout"><div className="stack-wrap"><div className="stack-layers">{allLayers.map((name, index) => reveal && active.has(name) ? <Reveal step={index + 1} key={name}>{layer(name, index)}</Reveal> : layer(name, index))}</div>{rail && <aside><div className="stack-arrow" aria-hidden="true"><div className="stack-arrow-head" /><div className="stack-arrow-shaft" /></div><span>{rail}</span></aside>}</div></Frame>;
 }
 
 export function GridSlide({ section, title, items, note }: { section: string; title: string; items: { title: string; body: string }[]; note?: string }) {

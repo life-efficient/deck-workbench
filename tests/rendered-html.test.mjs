@@ -78,7 +78,7 @@ test("shared layouts use numbered progressive reveal fragments", async () => {
   assert.match(canvas, /ProcessSlide[\s\S]*Reveal step=\{index \+ 1\}/);
   assert.match(canvas, /GridSlide[\s\S]*Reveal step=\{index \+ 1\}/);
   assert.match(canvas, /MODERN_AI_STACK/); assert.match(canvas, /allLayers\.map/); assert.match(canvas, /is-future/);
-  assert.match(css, /\.stack-layers>div\.is-future/); assert.match(canvas, /viewBox="0 0 24 180"/);
+  assert.match(css, /\.stack-layers>div\.is-future/); assert.match(canvas, /stack-arrow-head/); assert.match(css, /\.stack-arrow-shaft/);
 });
 
 test("primary deck contains curated early slides plus later-session coverage and demo contains four", async () => {
