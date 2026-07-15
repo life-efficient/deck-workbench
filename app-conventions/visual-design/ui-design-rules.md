@@ -28,3 +28,4 @@ states.
 - Keep the currently selected slide visually distinct without using a heavy accent border.
 - `Slides` contains the large preview, thumbnail carousel, and the selected slide's freeform Markdown notes in that order.
 - Keep selected-slide notes visible directly beneath the carousel so users do not need to scroll through the slide navigator to find them.
+- Use shadcn/Radix primitives for presentation and session pickers so menus dismiss on outside click and Escape and retain accessible keyboard navigation.

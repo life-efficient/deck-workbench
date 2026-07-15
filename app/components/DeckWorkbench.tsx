@@ -2,12 +2,13 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { ComponentType } from "react";
-import { Check, ChevronDown, Download, Maximize2, Palette, X, ChevronLeft, ChevronRight } from "lucide-react";
+import { Check, Download, Maximize2, Palette, X, ChevronLeft, ChevronRight } from "lucide-react";
 import { toPng } from "html-to-image";
 import PptxGenJS from "pptxgenjs";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { SlidePlayback, SlideRatio, type SlideData } from "./SlideCanvas";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 
 type SlideModule = { default: ComponentType; slideData: SlideData };
 type Slide = { path: string; folder: string; title: string; component: ComponentType; data: SlideData; notes: string; global: number };
@@ -67,7 +68,7 @@ function CompleteSlidePreview({ component: Component }: { component: ComponentTy
 
 function Picker({ label, value, options, onChange }: { label: string; value: string; options: { value: string; label: string }[]; onChange: (value: string) => void }) {
   const selected = options.find(option => option.value === value) ?? options[0];
-  return <details className="custom-picker"><summary aria-label={label}><span>{selected?.label}</span><ChevronDown size={14} /></summary><div className="picker-menu" role="listbox" aria-label={label}>{options.map(option => <button key={option.value} role="option" aria-selected={option.value === value} onClick={event => { onChange(option.value); event.currentTarget.closest("details")?.removeAttribute("open"); }}><span>{option.label}</span>{option.value === value && <Check size={14} />}</button>)}</div></details>;
+  return <Select value={value} onValueChange={onChange}><SelectTrigger aria-label={label}><SelectValue>{selected?.label}</SelectValue></SelectTrigger><SelectContent>{options.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent></Select>;
 }
 
 export function DeckWorkbench() {

@@ -9,11 +9,11 @@ async function render() {
   return worker.fetch(new Request("http://localhost/", { headers: { accept: "text/html" } }), { ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } }, { waitUntil() {}, passThroughOnException() {} });
 }
 
-test("server renders the three deck columns and custom presentation/session selectors", async () => {
+test("server renders the three deck columns and shadcn presentation/session selectors", async () => {
   const response = await render(); assert.equal(response.status, 200); const html = await response.text();
   assert.match(html, /Outline/); assert.match(html, /Notes/); assert.match(html, /Slides/); assert.match(html, /Select presentation/); assert.match(html, /Select session/); assert.match(html, /Export PowerPoint/);
-  assert.match(html, /Practical AI Literacy/);
-  assert.doesNotMatch(html, /<select/);
+  assert.match(html, /What(?:&#x27;|')s important in AI/); assert.match(html, /Entire presentation/);
+  assert.match(html, /role="combobox"/); assert.match(html, /shadcn-select-trigger/);
   assert.match(html, /Slides ·/);
   assert.doesNotMatch(html, /changes refresh automatically|coverage points/);
 });
