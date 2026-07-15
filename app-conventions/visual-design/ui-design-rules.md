@@ -23,6 +23,8 @@ states.
 
 - The three columns are `Outline`, `Notes`, and `Slides`.
 - `Notes` is the ordered slide navigator. Group slide rows under visible section separators so section membership is immediately legible; include concise `Introduction` and `Closing` groups for framing slides outside the outline.
+- Keep the `Notes` navigator horizontally compact: use restrained type, tight padding, and a narrow column so more viewport width remains available for the slide preview.
+- Align slide numbers to the first-line baseline of their labels and use tabular numerals so rows scan cleanly.
 - Keep the currently selected slide visually distinct without using a heavy accent border.
 - `Slides` contains the large preview, thumbnail carousel, and the selected slide's freeform Markdown notes in that order.
 - Keep selected-slide notes visible directly beneath the carousel so users do not need to scroll through the slide navigator to find them.
