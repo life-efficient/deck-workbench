@@ -2,6 +2,8 @@
 
 A local workbench for turning canonical Markdown outlines into editable React slide decks. It supports multiple decks, optional deck-specific framing slides, independently exportable sessions, freeform slide notes, progressive reveals, fullscreen presentation, and PowerPoint export without a database.
 
+This repository is public and ships with a small AI-literacy demo deck. Use it as the app, then add your own deck repository locally when you want to edit or present private course material. The workbench does not require that deck content to be committed here.
+
 The workbench and private course content are versioned separately. This repository includes only generic application code and demonstration content. Private course repositories can be cloned inside `decks/` without becoming part of the workbench repository.
 
 ## Run it
@@ -13,13 +15,13 @@ npm run dev
 
 The workbench opens at `http://localhost:43173/` by default. To request a different port, use `PORT=45000 npm run dev` or `npm run dev -- --port 45000`.
 
-## Add a private deck repository
+## Add your own deck repository
 
 ```bash
 git clone git@github.com:your-account/private-course.git decks/010-course-name
 ```
 
-Add the chosen deck folder name to the workbench `.gitignore`. The nested course folder keeps its own `.git` directory, history, and remote. Its React slides are compiled and refreshed like bundled decks, while the parent workbench never tracks its contents.
+Add the chosen deck folder name to the workbench `.gitignore` (as this repository does for the Applied Ethical AI course). The nested course folder keeps its own `.git` directory, history, and remote. Its React slides are compiled and refreshed like bundled decks, while the parent workbench never tracks its contents.
 
 For a course repository stored elsewhere on the machine, the optional link command remains available:
 

@@ -89,7 +89,6 @@ export function DeckWorkbench() {
     { key: "closing", label: "Closing", slides: allSlides.filter(item => item.path === activeDeck.outro.path || activeDeck.preOutro.some(extra => extra.path === item.path)) },
   ].filter(group => group.slides.length > 0);
   const introSlide = allSlides[0];
-  const outroSlide = allSlides.at(-1);
   const [sectionPath, setSectionPath] = useState(sections[0]?.path ?? "");
   const section = sections.find(item => item.path === sectionPath) ?? sections[0];
   const [slidePath, setSlidePath] = useState(introSlide?.path ?? "");
@@ -103,6 +102,7 @@ export function DeckWorkbench() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
   const SlideComponent = slide?.component;
+  const playbackStep = enterAtEnd ? buildMax : buildStep;
 
   function selectDeck(nextPath: string) { const next = decks.find(item => item.path === nextPath) ?? decks[0]; setDeckPath(next.path); setSessionId("all"); setSectionPath(next.sections[0]?.path ?? ""); setSlidePath(next.intro.path); resetBuild(); }
   function selectSession(nextId: string) { const next = activeDeck.sessions.find(item => item.id === nextId); const firstSection = next ? sections.find(item => item.number >= next.sectionStart && item.number <= next.sectionEnd) : sections[0]; setSessionId(nextId); setSectionPath(firstSection?.path ?? ""); setSlidePath(activeDeck.intro.path); resetBuild(); }
@@ -116,8 +116,6 @@ export function DeckWorkbench() {
     move(direction);
   }
   function openPresentation() { resetBuild(); setFullscreen(true); }
-
-  useEffect(() => { if (enterAtEnd) setBuildStep(buildMax); }, [buildMax, enterAtEnd]);
 
   useEffect(() => {
     function keys(event: KeyboardEvent) {
@@ -169,6 +167,6 @@ export function DeckWorkbench() {
     <div className="floating-actions"><button onClick={() => setSettingsOpen(true)} title="Deck style" aria-label="Deck style"><Palette size={17} /></button><button onClick={openPresentation} title="Present" aria-label="Present"><Maximize2 size={17} /></button><button onClick={exportPowerPoint} disabled={exporting} title={exporting ? "Exporting PowerPoint" : "Export PowerPoint"} aria-label={exporting ? "Exporting PowerPoint" : "Export PowerPoint"}><Download size={17} /></button></div>
     {settingsOpen && <div className="modal-backdrop" onClick={() => setSettingsOpen(false)}><div className="style-modal" role="dialog" aria-modal="true" aria-label="Deck style settings" onClick={event => event.stopPropagation()}><div className="modal-head"><h2>Deck style</h2><button onClick={() => setSettingsOpen(false)} aria-label="Close deck style"><X size={18} /></button></div><div className="setting-group"><h3>Color palette</h3><div className="option-grid">{palettes.map(option => <button key={option} className={palette === option ? "selected" : ""} onClick={() => setPalette(option)}><span className={`palette-swatch ${option}`} /><span>{option}</span>{palette === option && <Check size={15} />}</button>)}</div></div><div className="setting-group"><h3>Typography</h3><div className="option-grid typography-options">{typographySets.map(option => <button key={option} className={typography === option ? "selected" : ""} onClick={() => setTypography(option)}><span className={`type-sample ${option}`}>Aa</span><span>{option}</span>{typography === option && <Check size={15} />}</button>)}</div></div></div></div>}
     <div className="export-slides" aria-hidden="true">{allSlides.map(item => { const Component = item.component; return <div className="export-slide" data-export-slide={item.global} key={item.path}><SlidePlayback enabled={false} step={Number.POSITIVE_INFINITY} onMaxStepChange={ignoreBuildStep}><Component /></SlidePlayback></div>; })}</div>
-    {fullscreen && SlideComponent && <div className="fullscreen"><SlidePlayback enabled step={buildStep} onMaxStepChange={step => setBuildMax(current => Math.max(current, step))}><SlideRatio><SlideComponent /></SlideRatio></SlidePlayback><div className="fs-controls"><button className="fs-close" onClick={() => setFullscreen(false)} aria-label="Exit presentation"><X /></button><button className="fs-prev" onClick={() => advance(-1)} aria-label="Previous part"><ChevronLeft /></button><button className="fs-next" onClick={() => advance(1)} aria-label="Next part"><ChevronRight /></button></div><div className="fs-carousel-zone" aria-label="Slide navigator"><div className="fs-carousel">{allSlides.map(item => <button key={item.path} className={`fs-thumb ${item.path === slide.path ? "active" : ""}`} onClick={() => selectSlide(item)} aria-label={`Go to slide ${item.global}: ${item.title}`}><div className="fs-thumb-frame"><CompleteSlidePreview component={item.component} /></div><span>{item.global}</span></button>)}</div></div></div>}
+    {fullscreen && SlideComponent && <div className="fullscreen"><SlidePlayback enabled step={playbackStep} onMaxStepChange={step => setBuildMax(current => Math.max(current, step))}><SlideRatio><SlideComponent /></SlideRatio></SlidePlayback><div className="fs-controls"><button className="fs-close" onClick={() => setFullscreen(false)} aria-label="Exit presentation"><X /></button><button className="fs-prev" onClick={() => advance(-1)} aria-label="Previous part"><ChevronLeft /></button><button className="fs-next" onClick={() => advance(1)} aria-label="Next part"><ChevronRight /></button></div><div className="fs-carousel-zone" aria-label="Slide navigator"><div className="fs-carousel">{allSlides.map(item => <button key={item.path} className={`fs-thumb ${item.path === slide.path ? "active" : ""}`} onClick={() => selectSlide(item)} aria-label={`Go to slide ${item.global}: ${item.title}`}><div className="fs-thumb-frame"><CompleteSlidePreview component={item.component} /></div><span>{item.global}</span></button>)}</div></div></div>}
   </main>;
 }
