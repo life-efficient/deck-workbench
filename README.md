@@ -1,6 +1,6 @@
 # File-backed React deck workbench
 
-A local workbench for turning canonical Markdown outlines into editable React slide decks. It supports multiple decks, optional deck-specific framing slides, independently exportable sessions, freeform slide notes, progressive reveals, fullscreen presentation, and PowerPoint export without a database.
+A local workbench for turning canonical Markdown outlines into editable React slide decks. It supports multiple decks, multiple themed variants of one canonical deck, optional variant-specific framing slides, independently exportable sessions, freeform slide notes, progressive reveals, fullscreen presentation, and PowerPoint export without a database.
 
 This repository is public and ships with a small AI-literacy demo deck. Use it as the app, then add your own deck repository locally when you want to edit or present private course material. The workbench does not require that deck content to be committed here.
 
@@ -35,6 +35,7 @@ npm run link:deck -- /absolute/path/to/course-repository 010-course-name
 decks/
   010-private-course/  # independent, ignored Git repository
     outline.md
+    variants.json       # optional: publish several decks from this canonical source
     intro.tsx
     intro.md
     outro.tsx
@@ -45,6 +46,13 @@ decks/
         010-about-your-instructor/{Slide.tsx,notes.md}
       pre-outro/
         010-next-steps/{Slide.tsx,notes.md}
+    variants/
+      010-alternate-audience/
+        intro.tsx
+        intro.md
+        outro.tsx
+        outro.md
+        extras/         # optional variant-specific introduction/closing slides
     section-notes/
       010-section-name/
         notes.md
@@ -71,6 +79,31 @@ deck-specific cover
 The custom selectors in the Outline column switch between every folder under `decks/` and the sessions declared in that deck's `sessions.json`. A session identifies an inclusive range of outline section numbers and whether to include the deck's optional pre-outline and pre-outro material. Selecting a session filters both the rendered outline and slide sequence; PowerPoint export uses that same sequence.
 
 Optional slides belong to one deck. Copying one into another deck is an explicit editorial choice rather than an automatic global dependency.
+
+## Canonical deck variants
+
+Add `variants.json` when several published decks should reuse the exact same `outline.md`, `section-notes/`, slide components, notes, and assets. Each variant supplies only a selector title, a framing folder, and default theme:
+
+```json
+{
+  "variants": [
+    {
+      "id": "applied-ai",
+      "title": "Applied AI",
+      "frameRoot": ".",
+      "theme": { "palette": "bio", "typography": "modern" }
+    },
+    {
+      "id": "anti-hype",
+      "title": "The Anti-Hype AI Crash Course",
+      "frameRoot": "variants/anti-hype",
+      "theme": { "palette": "anti-hype", "typography": "editorial" }
+    }
+  ]
+}
+```
+
+The root framing files remain a convenient home for the primary variant. Alternate framing folders use the same `intro.tsx`, `intro.md`, `outro.tsx`, `outro.md`, and optional `extras/` contract. The canonical teaching slides are loaded once and shared by reference, so updates immediately flow into every variant.
 
 ## Slide components
 

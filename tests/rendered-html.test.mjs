@@ -12,7 +12,7 @@ async function render() {
 test("server renders the three deck columns and shadcn presentation/session selectors", async () => {
   const response = await render(); assert.equal(response.status, 200); const html = await response.text();
   assert.match(html, /Outline/); assert.match(html, /Notes/); assert.match(html, /Slides/); assert.match(html, /Select presentation/); assert.match(html, /Select session/); assert.match(html, /Export PowerPoint/);
-  assert.match(html, /What(?:&#x27;|')s important in AI/); assert.match(html, /Entire presentation/);
+  assert.match(html, /Applied Ethical AI/); assert.match(html, /Entire presentation/);
   assert.match(html, /role="combobox"/); assert.match(html, /shadcn-select-trigger/);
   assert.match(html, /Slides ·/);
   assert.doesNotMatch(html, /changes refresh automatically|coverage points/);
@@ -38,6 +38,28 @@ test("deck-specific framing slides surround each outline", async () => {
   assert.match(intro, /Practical AI Literacy/); assert.match(outro, /Questions/);
   assert.match(component, /activeDeck\.preOutline/); assert.match(component, /activeDeck\.preOutro/); assert.match(component, /activeDeck\.intro/); assert.match(component, /activeDeck\.outro/);
   await assert.rejects(readdir(new URL("../decks/020-demo-ai-literacy/extras/", import.meta.url)));
+});
+
+test("canonical content can publish multiple deck variants with independent framing and themes", async () => {
+  const [component, css, readme] = await Promise.all([
+    readFile(new URL("../app/components/DeckWorkbench.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
+    readFile(new URL("../README.md", import.meta.url), "utf8"),
+  ]);
+  assert.match(component, /variantFiles/);
+  assert.match(component, /variantsFor/);
+  assert.match(component, /variant\.frameRoot/);
+  assert.match(component, /variant ids must be unique/);
+  assert.match(component, /unsafe frameRoot/);
+  assert.match(component, /sections,\s*intro:/);
+  assert.match(component, /setPalette\(next\.theme\.palette\)/);
+  assert.match(component, /setTypography\(next\.theme\.typography\)/);
+  assert.match(component, /data-deck-variant/);
+  assert.match(css, /data-deck-palette="anti-hype"/);
+  assert.match(css, /data-deck-variant="anti-hype-ai-crash-course"/);
+  assert.match(css, /content:"Anti-Hype AI"/);
+  assert.match(css, /palette-swatch\.anti-hype/);
+  assert.match(readme, /Canonical deck variants/);
 });
 
 test("file-backed sessions select outline ranges and control optional framing", async () => {
