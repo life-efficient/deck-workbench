@@ -9,10 +9,9 @@ async function render() {
   return worker.fetch(new Request("http://localhost/", { headers: { accept: "text/html" } }), { ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } }, { waitUntil() {}, passThroughOnException() {} });
 }
 
-test("server renders the three deck columns and shadcn presentation/session selectors", async () => {
+test("server renders the three deck columns, presentation picker, and single export trigger", async () => {
   const response = await render(); assert.equal(response.status, 200); const html = await response.text();
-  assert.match(html, /Outline/); assert.match(html, /Notes/); assert.match(html, /Slides/); assert.match(html, /Select presentation/); assert.match(html, /Select session/); assert.match(html, /Export PowerPoint/);
-  assert.match(html, /Applied Ethical AI/); assert.match(html, /Entire presentation/);
+  assert.match(html, /Outline/); assert.match(html, /Slide list/); assert.match(html, /Speaker notes/); assert.match(html, /Slides/); assert.match(html, /Select presentation/); assert.doesNotMatch(html, /Select session/); assert.match(html, /Export slides/); assert.doesNotMatch(html, /Choose sections to export/);
   assert.match(html, /role="combobox"/); assert.match(html, /shadcn-select-trigger/);
   assert.match(html, /Slides ·/);
   assert.doesNotMatch(html, /changes refresh automatically|coverage points/);
@@ -41,40 +40,64 @@ test("deck-specific framing slides surround each outline", async () => {
 });
 
 test("canonical content can publish multiple deck variants with independent framing and themes", async () => {
-  const [component, css, readme] = await Promise.all([
+  const [component, css, authoringGuide, localThemes] = await Promise.all([
     readFile(new URL("../app/components/DeckWorkbench.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
-    readFile(new URL("../README.md", import.meta.url), "utf8"),
+    readFile(new URL("../docs/DECK_AUTHORING.md", import.meta.url), "utf8"),
+    readFile(new URL("../app/lib/local-themes.mjs", import.meta.url), "utf8"),
   ]);
   assert.match(component, /variantFiles/);
   assert.match(component, /variantsFor/);
   assert.match(component, /variant\.frameRoot/);
+  assert.match(component, /variant\.exportSlides/);
+  assert.match(component, /defaultExportSlidePaths/);
+  assert.match(component, /references missing export slides/);
+  assert.match(component, /duplicate export slides/);
   assert.match(component, /variant ids must be unique/);
   assert.match(component, /unsafe frameRoot/);
   assert.match(component, /sections,\s*intro:/);
-  assert.match(component, /setPalette\(next\.theme\.palette\)/);
-  assert.match(component, /setTypography\(next\.theme\.typography\)/);
+  assert.match(component, /applyTheme\(defaultTheme\(next\.theme\)\)/);
   assert.match(component, /data-deck-variant/);
-  assert.match(css, /data-deck-palette="anti-hype"/);
-  assert.match(css, /data-deck-variant="anti-hype-ai-crash-course"/);
-  assert.match(css, /content:"Anti-Hype AI"/);
-  assert.match(css, /palette-swatch\.anti-hype/);
-  assert.match(readme, /Canonical deck variants/);
+  assert.match(component, /variant\.theme\?\.preset/);
+  assert.match(component, /uses an unknown theme preset/);
+  assert.match(component, /data-deck-theme/);
+  assert.match(component, /localThemePresets/);
+  assert.match(component, /local-themes\/\*\/theme\.json/);
+  assert.match(component, /local-themes\/\*\/theme\.css/);
+  assert.match(localThemes, /@scope \(\[data-deck-theme=/);
+  assert.doesNotMatch(`${component}\n${css}\n${authoringGuide}`, /diffusing(?:\.ai| ai|-ai)/i);
+  assert.match(authoringGuide, /## Variants/);
+  assert.match(authoringGuide, /"preset": "my-private-theme"/);
 });
 
-test("file-backed sessions select outline ranges and control optional framing", async () => {
-  const [sessions, component, css] = await Promise.all([
-    readFile(new URL("../decks/020-demo-ai-literacy/sessions.json", import.meta.url), "utf8").then(JSON.parse),
+test("export panel supports editable slide-level presets without filtering the visible deck", async () => {
+  const [component, css] = await Promise.all([
     readFile(new URL("../app/components/DeckWorkbench.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
   ]);
-  assert.equal(sessions.length, 2);
-  assert.deepEqual([sessions[0].sectionStart, sessions[0].sectionEnd], [1, 1]);
-  assert.deepEqual([sessions[1].sectionStart, sessions[1].sectionEnd], [2, 2]);
-  assert.equal(sessions.every(session => !session.includePreOutline && !session.includePreOutro), true);
-  assert.match(component, /visibleSections = activeSession/);
-  assert.match(component, /sessionSlug/);
-  assert.match(component, /includePreOutro/);
+  assert.match(component, /selectedExportSlidePaths/);
+  assert.match(component, /selectedExportPathSet/);
+  assert.match(component, /exportSlides = allSlides\.filter/);
+  assert.match(component, /initialExportPaths/);
+  assert.match(component, /selectionSlug/);
+  assert.match(component, /aria-label="Export slides"/);
+  assert.match(component, /toggleExportAll/);
+  assert.match(component, /lastExportSelectedPath/);
+  assert.match(component, /toggleExportGroup/);
+  assert.match(component, /toggleExportSlide/);
+  assert.match(component, /event\.shiftKey/);
+  assert.match(component, /selectablePaths\.slice/);
+  assert.match(component, /role="checkbox"/);
+  assert.match(component, /aria-checked=\{someExportSlidesSelected/);
+  assert.match(component, /export-menu-submit/);
+  assert.match(component, /No slides selected/);
+  assert.doesNotMatch(component, /Select session/);
+  assert.match(css, /\.export-menu/);
+  assert.match(css, /\.export-panel-trigger/);
+  assert.match(css, /\.export-checkbox/);
+  assert.match(css, /\.export-slide-options/);
+  assert.match(css, /overflow-y:auto/);
+  assert.match(css, /text-overflow:ellipsis/);
   assert.match(css, /\.notes-current/);
   assert.match(css, /\.slide-list-scroll/);
 });
@@ -82,6 +105,10 @@ test("file-backed sessions select outline ranges and control optional framing", 
 test("fixed-ratio React slides, themes, and fullscreen controls are present", async () => {
   const [component, css] = await Promise.all([readFile(new URL("../app/components/DeckWorkbench.tsx", import.meta.url), "utf8"), readFile(new URL("../app/globals.css", import.meta.url), "utf8")]);
   assert.match(component, /event\.key === "Escape"/); assert.match(component, /ArrowRight/); assert.match(component, /react-markdown/); assert.match(component, /Deck style settings/);
+  assert.match(component, /themePresets/); assert.match(component, /applyThemePreset/); assert.match(component, /Theme presets/); assert.match(component, /Fine tune/); assert.match(component, /Primary color hex/); assert.match(component, /Secondary color hex/); assert.match(component, /Display style/); assert.match(component, /Body style/);
+  assert.match(component, /deck-workbench:themes:v1/); assert.match(component, /window\.localStorage\.getItem/); assert.match(component, /window\.localStorage\.setItem/); assert.match(component, /themeReadyForDeck/); assert.match(component, /saveStoredTheme/);
+  assert.match(component, /deck-workbench:selection:v1/); assert.match(component, /window\.sessionStorage\.getItem/); assert.match(component, /window\.sessionStorage\.setItem/); assert.match(component, /selectionReady/); assert.match(component, /saveStoredSelection/);
+  assert.match(component, /data-deck-display-font/); assert.match(component, /data-deck-body-font/); assert.match(component, /setPrimaryColor/); assert.match(component, /setSecondaryColor/);
   assert.match(component, /buildStep < buildMax/); assert.match(component, /SlidePlayback enabled/); assert.match(component, /advance\(-1\)/);
   assert.match(component, /toPng/); assert.match(component, /data-export-slide/); assert.match(component, /enabled=\{false\}/); assert.match(component, /page\.addImage/);
   assert.match(component, /CompleteSlidePreview/); assert.match(component, /enabled=\{false\}/); assert.match(component, /Number\.POSITIVE_INFINITY/);
@@ -91,12 +118,15 @@ test("fixed-ratio React slides, themes, and fullscreen controls are present", as
   assert.match(css, /\.deck-panel \{[^}]*flex:1 1 auto/);
   assert.match(css, /\.reveal-fragment\.is-hidden/);
   assert.match(css, /\.fs-carousel-zone:hover \.fs-carousel/);
+  assert.match(css, /\.theme-preset-grid/); assert.match(css, /\.theme-preview\.paper/); assert.match(css, /\.color-editor-grid/); assert.match(css, /\.type-choice-grid/); assert.match(css, /data-deck-display-font="editorial"/); assert.match(css, /data-deck-body-font="technical"/);
   assert.match(css, /\.complete-slide-preview-canvas \{[^}]*width:1600px[^}]*height:900px[^}]*transform:scale\(\.09375\)/);
   assert.match(css, /\.fs-thumb-frame \{[^}]*position:relative/);
 });
 
 test("shared layouts use numbered progressive reveal fragments", async () => {
   const [canvas, css] = await Promise.all([readFile(new URL("../app/components/SlideCanvas.tsx", import.meta.url), "utf8"), readFile(new URL("../app/globals.css", import.meta.url), "utf8")]);
+  assert.match(canvas, /DeckIdentityContext/);
+  assert.doesNotMatch(canvas, /Applied Ethical AI|Canonical AI Teaching Agenda/);
   assert.match(canvas, /export function Reveal/); assert.match(canvas, /PlaybackContext/);
   assert.match(canvas, /ProcessSlide[\s\S]*Reveal step=\{index \+ 1\}/);
   assert.match(canvas, /GridSlide[\s\S]*Reveal step=\{index \+ 1\}/);
@@ -114,12 +144,17 @@ test("the bundled demonstration deck contains four slides", async () => {
 });
 
 test("development uses a deterministic high-numbered default port", async () => {
-  const [packageJson, script] = await Promise.all([
+  const [packageJson, script, readme] = await Promise.all([
     readFile(new URL("../package.json", import.meta.url), "utf8").then(JSON.parse),
     readFile(new URL("../scripts/dev.mjs", import.meta.url), "utf8"),
+    readFile(new URL("../README.md", import.meta.url), "utf8"),
   ]);
   assert.equal(packageJson.scripts.dev, "node scripts/dev.mjs");
   assert.match(script, /DEFAULT_PORT = 43173/);
   assert.match(script, /--port/);
   assert.match(script, /process\.env\.PORT/);
+  assert.match(readme, /## Fresh install with your agent/);
+  assert.match(readme, /## Already installed\? Create a deck with your agent/);
+  assert.match(readme, /What do you want to create a deck for\?/);
+  assert.match(readme, /Use your microphone and give me a brain dump/);
 });

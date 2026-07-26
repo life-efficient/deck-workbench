@@ -1,27 +1,90 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import type { ComponentType } from "react";
-import { Check, Download, Maximize2, Palette, X, ChevronLeft, ChevronRight } from "lucide-react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
+import type { ComponentType, CSSProperties } from "react";
+import { Check, Download, Maximize2, Minus, Palette, X, ChevronLeft, ChevronRight } from "lucide-react";
 import { toPng } from "html-to-image";
 import PptxGenJS from "pptxgenjs";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { SlidePlayback, SlideRatio, type SlideData } from "./SlideCanvas";
+import { collectLocalThemes, scopeLocalThemeStyles } from "../lib/local-themes.mjs";
+import { DeckIdentity, SlidePlayback, SlideRatio, type SlideData } from "./SlideCanvas";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 
 type SlideModule = { default: ComponentType; slideData: SlideData };
 type Slide = { path: string; folder: string; title: string; component: ComponentType; data: SlideData; notes: string; global: number };
 type Section = { path: string; order: number; number: number; title: string; notes: string; slides: Slide[]; markdown: string };
-type SessionConfig = { id: string; title: string; sectionStart: number; sectionEnd: number; includePreOutline?: boolean; includePreOutro?: boolean };
-type Palette = "paper" | "bio" | "ink" | "ocean" | "anti-hype";
+type Palette = "paper" | "bio" | "ink" | "ocean";
 type Typography = "modern" | "editorial" | "technical";
-type DeckTheme = { palette: Palette; typography: Typography };
-type DeckVariant = { id: string; title: string; frameRoot?: string; theme?: Partial<DeckTheme> };
+type DeckTheme = { palette: Palette; typography: Typography; preset?: string };
+type StoredTheme = { preset: string; palette: Palette; primary: string; secondary: string; display: Typography; body: Typography };
+type StoredThemeMap = Record<string, StoredTheme>;
+type StoredSelection = { deckPath: string; slidePath: string };
+type ThemePreset = { id: string; label: string; description: string; palette: Palette; primary: string; secondary: string; display: Typography; body: Typography; css?: string; local?: boolean };
+type DeckVariant = { id: string; title: string; frameRoot?: string; theme?: Partial<DeckTheme>; exportSlides?: string[] };
 type VariantFile = { variants: DeckVariant[] };
-type Deck = { path: string; root: string; order: number; title: string; outline: string; sections: Section[]; intro: Slide; outro: Slide; preOutline: Slide[]; preOutro: Slide[]; sessions: SessionConfig[]; theme: DeckTheme };
-const palettes: Palette[] = ["paper", "bio", "ink", "ocean", "anti-hype"];
+type Deck = { path: string; root: string; order: number; title: string; outline: string; sections: Section[]; intro: Slide; outro: Slide; preOutline: Slide[]; preOutro: Slide[]; theme: DeckTheme; defaultExportSlidePaths?: string[] };
+const palettes: Palette[] = ["paper", "bio", "ink", "ocean"];
 const typographySets: Typography[] = ["modern", "editorial", "technical"];
+const themeStorageKey = "deck-workbench:themes:v1";
+const selectionStorageKey = "deck-workbench:selection:v1";
+const themeLabels: Record<Palette | Typography, string> = {
+  paper: "Paper",
+  bio: "Bio",
+  ink: "Ink",
+  ocean: "Ocean",
+  modern: "Modern",
+  editorial: "Editorial",
+  technical: "Technical",
+};
+const builtInThemePresets: ThemePreset[] = [
+  { id: "paper", label: "Paper", palette: "paper", primary: "#16181b", secondary: "#b33a2b", display: "modern", body: "modern", description: "Warm, neutral, and direct." },
+  { id: "bio", label: "Bio", palette: "bio", primary: "#183129", secondary: "#2f6b4f", display: "modern", body: "modern", description: "Calm, institutional, and grounded." },
+  { id: "ink", label: "Ink", palette: "ink", primary: "#f5f3eb", secondary: "#98b7ff", display: "technical", body: "technical", description: "Dark, precise, and technical." },
+  { id: "ocean", label: "Ocean", palette: "ocean", primary: "#102a37", secondary: "#167a9b", display: "editorial", body: "modern", description: "Open, reflective, and editorial." },
+];
+const paletteColors = Object.fromEntries(builtInThemePresets.map(preset => [preset.palette, { primary: preset.primary, secondary: preset.secondary }])) as Record<Palette, { primary: string; secondary: string }>;
+const typographyDetails: Record<Typography, string> = {
+  modern: "Inter · clean sans serif",
+  editorial: "Georgia · expressive serif",
+  technical: "Geist Mono · technical mono",
+};
+
+function isPalette(value: unknown): value is Palette { return typeof value === "string" && palettes.includes(value as Palette); }
+function isTypography(value: unknown): value is Typography { return typeof value === "string" && typographySets.includes(value as Typography); }
+function isHexColor(value: unknown): value is string { return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value); }
+function validStoredTheme(value: unknown): StoredTheme | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const theme = value as Partial<StoredTheme>;
+  if (!isPalette(theme.palette) || !isHexColor(theme.primary) || !isHexColor(theme.secondary) || !isTypography(theme.display) || !isTypography(theme.body)) return undefined;
+  return { preset:typeof theme.preset === "string" ? theme.preset : theme.palette, palette: theme.palette, primary: theme.primary.toLowerCase(), secondary: theme.secondary.toLowerCase(), display: theme.display, body: theme.body };
+}
+function readStoredThemes(): StoredThemeMap {
+  try {
+    const raw = window.localStorage.getItem(themeStorageKey);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    return Object.fromEntries(Object.entries(parsed).flatMap(([path, value]) => {
+      const theme = validStoredTheme(value);
+      return theme ? [[path, theme]] : [];
+    }));
+  } catch { return {}; }
+}
+function saveStoredTheme(path: string, theme: StoredTheme) {
+  try { window.localStorage.setItem(themeStorageKey, JSON.stringify({ ...readStoredThemes(), [path]: theme })); } catch { /* Browser storage may be unavailable. */ }
+}
+function readStoredSelection(): StoredSelection | undefined {
+  try {
+    const parsed = JSON.parse(window.sessionStorage.getItem(selectionStorageKey) ?? "null") as unknown;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return undefined;
+    const selection = parsed as Partial<StoredSelection>;
+    return typeof selection.deckPath === "string" && typeof selection.slidePath === "string" ? { deckPath: selection.deckPath, slidePath: selection.slidePath } : undefined;
+  } catch { return undefined; }
+}
+function saveStoredSelection(deckPath: string, slidePath: string) {
+  try { window.sessionStorage.setItem(selectionStorageKey, JSON.stringify({ deckPath, slidePath })); } catch { /* Browser storage may be unavailable. */ }
+}
 
 const deckSlideModules = import.meta.glob("/decks/*/section-notes/**/slides/**/Slide.tsx", { eager: true }) as Record<string, SlideModule>;
 const deckRawFiles = import.meta.glob("/decks/*/section-notes/**/*.md", { eager: true, query: "?raw", import: "default" }) as Record<string, string>;
@@ -42,8 +105,20 @@ const extraRawFiles = {
   ...import.meta.glob("/decks/*/extras/**/*.md", { eager: true, query: "?raw", import: "default" }),
   ...import.meta.glob("/decks/*/variants/*/extras/**/*.md", { eager: true, query: "?raw", import: "default" }),
 } as Record<string, string>;
-const sessionFiles = import.meta.glob("/decks/*/sessions.json", { eager: true, query: "?raw", import: "default" }) as Record<string, string>;
 const variantFiles = import.meta.glob("/decks/*/variants.json", { eager: true, query: "?raw", import: "default" }) as Record<string, string>;
+const localThemeFiles = import.meta.glob("/local-themes/*/theme.json", { eager: true, query: "?raw", import: "default" }) as Record<string, string>;
+const localThemeCssFiles = import.meta.glob("/local-themes/*/theme.css", { eager: true, query: "?raw", import: "default" }) as Record<string, string>;
+const localThemePresets = collectLocalThemes(localThemeFiles, localThemeCssFiles, builtInThemePresets.map(theme => theme.id)) as ThemePreset[];
+const themePresets = [...builtInThemePresets, ...localThemePresets];
+const localThemeStyles = scopeLocalThemeStyles(localThemePresets);
+
+function defaultTheme(theme: DeckTheme): StoredTheme {
+  const preset = theme.preset ? themePresets.find(candidate => candidate.id === theme.preset) : undefined;
+  if (theme.preset && !preset) throw new Error(`Unknown theme preset: ${theme.preset}.`);
+  if (preset) return { preset:preset.id, palette:preset.palette, primary:preset.primary, secondary:preset.secondary, display:preset.display, body:preset.body };
+  const colors = paletteColors[theme.palette];
+  return { preset:theme.palette, palette:theme.palette, primary:colors.primary, secondary:colors.secondary, display:theme.typography, body:theme.typography };
+}
 
 function ordinal(path: string) { return Number(path.split("/").filter(Boolean).at(-1)?.match(/^(\d+)-/)?.[1] ?? 999999); }
 function slideFrom(path: string, module: SlideModule, notes: Record<string, string>): Slide {
@@ -72,13 +147,35 @@ function variantsFor(deckRoot: string, outline: string): DeckVariant[] {
       if (ids.has(variant.id)) throw new Error(`Deck variant ids must be unique: ${variant.id}.`);
       if (!variant.title?.trim()) throw new Error(`Deck variant ${variant.id} must have a title.`);
       if (variant.frameRoot?.split("/").includes("..") || variant.frameRoot?.startsWith("/")) throw new Error(`Deck variant ${variant.id} has an unsafe frameRoot.`);
-      if (variant.theme?.palette && !palettes.includes(variant.theme.palette)) throw new Error(`Deck variant ${variant.id} uses an unknown palette.`);
-      if (variant.theme?.typography && !typographySets.includes(variant.theme.typography)) throw new Error(`Deck variant ${variant.id} uses an unknown typography set.`);
+      if (variant.exportSlides !== undefined) {
+        if (!Array.isArray(variant.exportSlides) || variant.exportSlides.length === 0) throw new Error(`Deck variant ${variant.id} must provide at least one export slide.`);
+        if (variant.exportSlides.some(path => !path.match(/^section-notes\/[a-z0-9-]+\/slides\/[a-z0-9-]+$/))) throw new Error(`Deck variant ${variant.id} has an unsafe export slide path.`);
+        if (new Set(variant.exportSlides).size !== variant.exportSlides.length) throw new Error(`Deck variant ${variant.id} has duplicate export slides.`);
+      }
+      if (variant.theme?.palette && !palettes.includes(variant.theme.palette)) {
+        const legacyPreset = themePresets.find(preset => preset.id === variant.theme?.palette);
+        if (!legacyPreset) throw new Error(`Deck variant ${variant.id} uses an unknown palette.`);
+        variant.theme = { ...variant.theme, palette:undefined, preset:legacyPreset.id };
+      }
+      if (variant.theme?.typography && !typographySets.includes(variant.theme.typography)) {
+        const legacyPreset = themePresets.find(preset => preset.id === variant.theme?.preset || preset.id === variant.theme?.typography);
+        if (!legacyPreset) throw new Error(`Deck variant ${variant.id} uses an unknown typography set.`);
+        variant.theme = { ...variant.theme, typography:undefined, preset:legacyPreset.id };
+      }
+      if (variant.theme?.preset && !themePresets.some(preset => preset.id === variant.theme?.preset)) throw new Error(`Deck variant ${variant.id} uses an unknown theme preset.`);
       ids.add(variant.id);
     }
     return variants;
   }
   return [{ id: "default", title: outline.match(/^#\s+(.+)$/m)?.[1] ?? deckRoot.split("/").at(-1)!.replace(/^\d+-/, "").replaceAll("-", " ") }];
+}
+function defaultExportSlidePaths(deckRoot: string, sections: Section[], variant: DeckVariant, intro: Slide, outro: Slide): string[] | undefined {
+  if (!variant.exportSlides) return undefined;
+  const configuredPaths = variant.exportSlides.map(path => `${deckRoot}/${path}/Slide.tsx`);
+  const availablePaths = new Set(sections.flatMap(section => section.slides.map(slide => slide.path)));
+  const missingPaths = configuredPaths.filter(path => !availablePaths.has(path));
+  if (missingPaths.length > 0) throw new Error(`Deck variant ${variant.id} references missing export slides: ${missingPaths.join(", ")}.`);
+  return [intro.path, ...configuredPaths, outro.path];
 }
 function buildDecks(): Deck[] {
   return Object.entries(outlineFiles).flatMap(([outlinePath, outline]) => {
@@ -90,7 +187,6 @@ function buildDecks(): Deck[] {
       const slides = Object.entries(deckSlideModules).filter(([path]) => path.startsWith(`${sectionPath}/slides/`)).sort(([a], [b]) => ordinal(a.split("/Slide.tsx")[0]) - ordinal(b.split("/Slide.tsx")[0])).map(([path, module]) => slideFrom(path, module, deckRawFiles));
       return { path: sectionPath, order: ordinal(sectionPath), number: index + 1, title: canonicalSection?.title ?? `Section ${index + 1}`, notes: deckRawFiles[`${sectionPath}/notes.md`] ?? "", slides, markdown: canonicalSection?.markdown ?? "" };
     });
-    const sessions = sessionFiles[`${deckRoot}/sessions.json`] ? JSON.parse(sessionFiles[`${deckRoot}/sessions.json`]) as SessionConfig[] : [];
     return variantsFor(deckRoot, outline).map((variant, variantIndex) => {
       const variantRoot = frameRoot(deckRoot, variant.frameRoot);
       const introPath = `${variantRoot}/intro.tsx`; const outroPath = `${variantRoot}/outro.tsx`;
@@ -107,8 +203,8 @@ function buildDecks(): Deck[] {
         outro: frameSlide(outroPath, outroModule),
         preOutline: extraSlides(variantRoot, "pre-outline"),
         preOutro: extraSlides(variantRoot, "pre-outro"),
-        sessions,
-        theme: { palette: variant.theme?.palette ?? "paper", typography: variant.theme?.typography ?? "modern" },
+        theme: { palette: variant.theme?.palette ?? "paper", typography: variant.theme?.typography ?? "modern", preset:variant.theme?.preset },
+        defaultExportSlidePaths: defaultExportSlidePaths(deckRoot, sections, variant, frameSlide(introPath, introModule), frameSlide(outroPath, outroModule)),
       };
     });
   }).sort((a, b) => a.order - b.order);
@@ -119,9 +215,15 @@ function reSections(markdown: string) {
 }
 
 const ignoreBuildStep = () => {};
+function slidesForDeck(deck: Deck) {
+  return [deck.intro, ...deck.preOutline, ...deck.sections.flatMap(section => section.slides), ...deck.preOutro, deck.outro];
+}
+function initialExportPaths(deck: Deck) {
+  return deck.defaultExportSlidePaths ?? slidesForDeck(deck).map(slide => slide.path);
+}
 
-function CompleteSlidePreview({ component: Component }: { component: ComponentType }) {
-  return <SlidePlayback enabled={false} step={Number.POSITIVE_INFINITY} onMaxStepChange={ignoreBuildStep}><div className="complete-slide-preview"><div className="complete-slide-preview-canvas"><Component /></div></div></SlidePlayback>;
+function CompleteSlidePreview({ component: Component, deckTitle }: { component: ComponentType; deckTitle: string }) {
+  return <DeckIdentity title={deckTitle}><SlidePlayback enabled={false} step={Number.POSITIVE_INFINITY} onMaxStepChange={ignoreBuildStep}><div className="complete-slide-preview"><div className="complete-slide-preview-canvas"><Component /></div></div></SlidePlayback></DeckIdentity>;
 }
 
 function Picker({ label, value, options, onChange }: { label: string; value: string; options: { value: string; label: string }[]; onChange: (value: string) => void }) {
@@ -133,37 +235,68 @@ export function DeckWorkbench() {
   const decks = useMemo(buildDecks, []);
   const [deckPath, setDeckPath] = useState(decks[0]?.path ?? "");
   const activeDeck = decks.find(item => item.path === deckPath) ?? decks[0];
-  const [sessionId, setSessionId] = useState("all");
-  const activeSession = activeDeck?.sessions.find(item => item.id === sessionId);
+  const initialTheme = defaultTheme(activeDeck?.theme ?? { palette:"paper", typography:"modern" });
   const sections = activeDeck?.sections ?? [];
-  const visibleSections = activeSession ? sections.filter(item => item.number >= activeSession.sectionStart && item.number <= activeSession.sectionEnd) : sections;
-  const sectionSlides = visibleSections.flatMap(section => section.slides);
-  const includePreOutline = !activeSession || activeSession.includePreOutline;
-  const includePreOutro = !activeSession || activeSession.includePreOutro;
-  const allSlides = [activeDeck.intro, ...(includePreOutline ? activeDeck.preOutline : []), ...sectionSlides, ...(includePreOutro ? activeDeck.preOutro : []), activeDeck.outro].map((item, index) => ({ ...item, global: index + 1 }));
+  const sectionSlides = sections.flatMap(section => section.slides);
+  const allSlides = [activeDeck.intro, ...activeDeck.preOutline, ...sectionSlides, ...activeDeck.preOutro, activeDeck.outro].map((item, index) => ({ ...item, global: index + 1 }));
   const slideGroups = [
     { key: "introduction", label: "Introduction", slides: allSlides.filter(item => item.path === activeDeck.intro.path || activeDeck.preOutline.some(extra => extra.path === item.path)) },
-    ...visibleSections.map(item => ({ key: item.path, label: `${item.number} · ${item.title}`, slides: allSlides.filter(slideItem => item.slides.some(sectionSlide => sectionSlide.path === slideItem.path)) })),
+    ...sections.map(item => ({ key: item.path, label: `${item.number} · ${item.title}`, slides: allSlides.filter(slideItem => item.slides.some(sectionSlide => sectionSlide.path === slideItem.path)) })),
     { key: "closing", label: "Closing", slides: allSlides.filter(item => item.path === activeDeck.outro.path || activeDeck.preOutro.some(extra => extra.path === item.path)) },
   ].filter(group => group.slides.length > 0);
   const introSlide = allSlides[0];
   const [sectionPath, setSectionPath] = useState(sections[0]?.path ?? "");
   const section = sections.find(item => item.path === sectionPath) ?? sections[0];
   const [slidePath, setSlidePath] = useState(introSlide?.path ?? "");
+  const [selectionReady, setSelectionReady] = useState(false);
   const slide = allSlides.find(item => item.path === slidePath) ?? introSlide;
   const [fullscreen, setFullscreen] = useState(false);
   const [buildStep, setBuildStep] = useState(0);
   const [buildMax, setBuildMax] = useState(0);
   const [enterAtEnd, setEnterAtEnd] = useState(false);
-  const [palette, setPalette] = useState<Palette>(activeDeck?.theme.palette ?? "paper");
-  const [typography, setTypography] = useState<Typography>(activeDeck?.theme.typography ?? "modern");
+  const [themeId, setThemeId] = useState(initialTheme.preset);
+  const [palette, setPalette] = useState<Palette>(initialTheme.palette);
+  const [primaryColor, setPrimaryColor] = useState(initialTheme.primary);
+  const [secondaryColor, setSecondaryColor] = useState(initialTheme.secondary);
+  const [displayTypography, setDisplayTypography] = useState<Typography>(initialTheme.display);
+  const [bodyTypography, setBodyTypography] = useState<Typography>(initialTheme.body);
+  const [themeReadyForDeck, setThemeReadyForDeck] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [selectedExportSlidePaths, setSelectedExportSlidePaths] = useState<string[]>(() => activeDeck ? initialExportPaths(activeDeck) : []);
+  const [lastExportSelectedPath, setLastExportSelectedPath] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
+  const selectedExportPathSet = new Set(selectedExportSlidePaths);
+  const exportSlides = allSlides.filter(item => selectedExportPathSet.has(item.path));
+  const allExportSlidesSelected = allSlides.length > 0 && exportSlides.length === allSlides.length;
+  const someExportSlidesSelected = !allExportSlidesSelected && exportSlides.length > 0;
+  const exportSlideCount = `${exportSlides.length} ${exportSlides.length === 1 ? "slide" : "slides"}`;
+  const exportSummary = exportSlides.length === 0 ? "No slides selected" : allExportSlidesSelected ? `Entire presentation · ${exportSlideCount}` : `${exportSlideCount} selected`;
+  const selectedPreset = themePresets.find(preset => preset.id === themeId);
+  const activePreset = selectedPreset?.palette === palette && selectedPreset.primary === primaryColor && selectedPreset.secondary === secondaryColor && selectedPreset.display === displayTypography && selectedPreset.body === bodyTypography ? selectedPreset : undefined;
   const SlideComponent = slide?.component;
   const playbackStep = enterAtEnd ? buildMax : buildStep;
 
-  function selectDeck(nextPath: string) { const next = decks.find(item => item.path === nextPath) ?? decks[0]; setDeckPath(next.path); setSessionId("all"); setSectionPath(next.sections[0]?.path ?? ""); setSlidePath(next.intro.path); setPalette(next.theme.palette); setTypography(next.theme.typography); resetBuild(); }
-  function selectSession(nextId: string) { const next = activeDeck.sessions.find(item => item.id === nextId); const firstSection = next ? sections.find(item => item.number >= next.sectionStart && item.number <= next.sectionEnd) : sections[0]; setSessionId(nextId); setSectionPath(firstSection?.path ?? ""); setSlidePath(activeDeck.intro.path); resetBuild(); }
+  /* eslint-disable react-hooks/set-state-in-effect */
+  useLayoutEffect(() => {
+    const stored = readStoredSelection();
+    const storedDeck = stored ? decks.find(item => item.path === stored.deckPath) : undefined;
+    if (storedDeck) {
+      const storedSlides = [storedDeck.intro, ...storedDeck.preOutline, ...storedDeck.sections.flatMap(item => item.slides), ...storedDeck.preOutro, storedDeck.outro];
+      const storedSlide = storedSlides.find(item => item.path === stored.slidePath);
+      if (storedSlide) {
+        const storedSection = storedDeck.sections.find(item => item.slides.some(candidate => candidate.path === storedSlide.path));
+        setDeckPath(storedDeck.path);
+        setSlidePath(storedSlide.path);
+        setSectionPath(storedSection?.path ?? storedDeck.sections[0]?.path ?? "");
+        setSelectedExportSlidePaths(initialExportPaths(storedDeck));
+      }
+    }
+    setSelectionReady(true);
+  }, [decks]);
+  /* eslint-enable react-hooks/set-state-in-effect */
+
+  function selectDeck(nextPath: string) { const next = decks.find(item => item.path === nextPath) ?? decks[0]; setThemeReadyForDeck(""); setDeckPath(next.path); setSectionPath(next.sections[0]?.path ?? ""); setSlidePath(next.intro.path); setSelectedExportSlidePaths(initialExportPaths(next)); setLastExportSelectedPath(null); setExportMenuOpen(false); applyTheme(defaultTheme(next.theme)); resetBuild(); }
   function resetBuild(fromEnd = false) { setBuildStep(0); setBuildMax(0); setEnterAtEnd(fromEnd); }
   function selectSection(next: Section) { setSectionPath(next.path); setSlidePath(next.slides[0]?.path ?? ""); resetBuild(); }
   function selectSlide(next: Slide) { setSlidePath(next.path); resetBuild(); const parent = sections.find(item => item.slides.some(candidate => candidate.path === next.path)); if (parent) setSectionPath(parent.path); }
@@ -174,6 +307,57 @@ export function DeckWorkbench() {
     move(direction);
   }
   function openPresentation() { resetBuild(); setFullscreen(true); }
+  function applyTheme(theme: StoredTheme) { setThemeId(theme.preset); setPalette(theme.palette); setPrimaryColor(theme.primary); setSecondaryColor(theme.secondary); setDisplayTypography(theme.display); setBodyTypography(theme.body); }
+  function applyThemePreset(preset: ThemePreset) { applyTheme({ preset:preset.id, palette:preset.palette, primary:preset.primary, secondary:preset.secondary, display:preset.display, body:preset.body }); }
+  function applyHexColor(value: string, apply: (color: string) => void) { const color = value.trim(); if (/^#[0-9a-f]{6}$/i.test(color)) apply(color.toLowerCase()); }
+  function toggleExportAll() {
+    setSelectedExportSlidePaths(allExportSlidesSelected ? [] : allSlides.map(item => item.path));
+    setLastExportSelectedPath(null);
+  }
+  function toggleExportGroup(paths: string[]) {
+    const groupSelected = paths.every(path => selectedExportPathSet.has(path));
+    setSelectedExportSlidePaths(groupSelected ? selectedExportSlidePaths.filter(path => !paths.includes(path)) : [...new Set([...selectedExportSlidePaths, ...paths])]);
+    setLastExportSelectedPath(null);
+  }
+  function toggleExportSlide(path: string, selectRange = false) {
+    const current = selectedExportSlidePaths;
+    const selectablePaths = allSlides.map(item => item.path);
+    if (selectRange && lastExportSelectedPath) {
+      const anchorIndex = selectablePaths.indexOf(lastExportSelectedPath);
+      const currentIndex = selectablePaths.indexOf(path);
+      if (anchorIndex >= 0 && currentIndex >= 0) {
+        const range = selectablePaths.slice(Math.min(anchorIndex, currentIndex), Math.max(anchorIndex, currentIndex) + 1);
+        const next = [...new Set([...current, ...range])];
+        setSelectedExportSlidePaths(next);
+        setLastExportSelectedPath(path);
+        return;
+      }
+    }
+    const wasSelected = current.includes(path);
+    const next = current.includes(path) ? current.filter(item => item !== path) : [...current, path];
+    setSelectedExportSlidePaths(next);
+    if (!wasSelected) setLastExportSelectedPath(path);
+  }
+
+  useEffect(() => {
+    if (!activeDeck?.path) return;
+    const fallback = defaultTheme(activeDeck.theme);
+    const stored = readStoredThemes()[activeDeck.path];
+    applyTheme(stored && themePresets.some(preset => preset.id === stored.preset) ? stored : fallback);
+    // The readiness flag prevents the persistence effect from overwriting a newly loaded deck with stale theme state.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setThemeReadyForDeck(activeDeck.path);
+  }, [activeDeck?.path, activeDeck?.theme]);
+
+  useEffect(() => {
+    if (!activeDeck?.path || themeReadyForDeck !== activeDeck.path) return;
+    saveStoredTheme(activeDeck.path, { preset:themeId, palette, primary: primaryColor, secondary: secondaryColor, display: displayTypography, body: bodyTypography });
+  }, [activeDeck?.path, themeReadyForDeck, themeId, palette, primaryColor, secondaryColor, displayTypography, bodyTypography]);
+
+  useEffect(() => {
+    if (!selectionReady || !activeDeck?.path || !slide?.path) return;
+    saveStoredSelection(activeDeck.path, slide.path);
+  }, [selectionReady, activeDeck?.path, slide?.path]);
 
   useEffect(() => {
     function keys(event: KeyboardEvent) {
@@ -185,12 +369,12 @@ export function DeckWorkbench() {
   });
 
   async function exportPowerPoint() {
-    if (exporting) return;
+    if (exporting || exportSlides.length === 0) return;
     setExporting(true);
     try {
       await document.fonts.ready;
       const canvases = Array.from(document.querySelectorAll<HTMLElement>("[data-export-slide]"));
-      if (canvases.length !== allSlides.length) throw new Error("The rendered export deck is incomplete.");
+      if (canvases.length !== exportSlides.length) throw new Error("The rendered export deck is incomplete.");
       const pptx = new PptxGenJS();
       pptx.layout = "LAYOUT_WIDE";
       pptx.author = activeDeck?.title ?? "Teaching Deck";
@@ -205,9 +389,10 @@ export function DeckWorkbench() {
         const page = pptx.addSlide();
         page.addImage({ data, x:0, y:0, w:13.333333, h:7.5 });
       }
-      const sessionSlug = activeSession ? `-${activeSession.id}` : "";
-      const fileName = `${activeDeck?.path.split("#").at(-1) ?? "teaching-deck"}${sessionSlug}.pptx`;
+      const selectionSlug = allExportSlidesSelected ? "" : `-${exportSlides.length}-slides`;
+      const fileName = `${activeDeck?.path.split("#").at(-1) ?? "teaching-deck"}${selectionSlug}.pptx`;
       await pptx.writeFile({ fileName });
+      setExportMenuOpen(false);
     } catch (error) {
       console.error(error);
       window.alert("The PowerPoint export could not be completed. Please try again.");
@@ -216,15 +401,17 @@ export function DeckWorkbench() {
     }
   }
 
-  return <main className="workbench" data-deck-palette={palette} data-deck-font={typography} data-deck-variant={activeDeck?.path.split("#").at(-1)}>
+  return <main className="workbench" data-deck-theme={themeId} data-deck-palette={palette} data-deck-font={displayTypography === bodyTypography ? displayTypography : "custom"} data-deck-display-font={displayTypography} data-deck-body-font={bodyTypography} data-deck-variant={activeDeck?.path.split("#").at(-1)} style={{ "--deck-ink":primaryColor, "--deck-accent":secondaryColor } as CSSProperties}>
+    {localThemeStyles && <style>{localThemeStyles}</style>}
     <div className="columns">
-      <section className="column canonical-column"><div className="column-head deck-picker"><span>Outline</span><div className="picker-stack"><Picker label="Select presentation" value={activeDeck?.path} onChange={selectDeck} options={decks.map(item => ({ value:item.path, label:item.title }))} /><Picker label="Select session" value={sessionId} onChange={selectSession} options={[{ value:"all", label:"Entire presentation" }, ...activeDeck.sessions.map(item => ({ value:item.id, label:item.title }))]} /></div></div><div className="canonical-scroll">{visibleSections.map(item => <article key={item.path} className={`canonical-section ${item.path === section?.path ? "active" : ""}`} onClick={() => selectSection(item)}><ReactMarkdown remarkPlugins={[remarkGfm]}>{item.markdown}</ReactMarkdown></article>)}</div></section>
-      <section className="column notes-column"><div className="column-head"><span>Notes</span></div><nav className="slide-list slide-list-scroll">{slideGroups.map(group => <section className="slide-section-group" key={group.key}><h2 className="slide-section-label">{group.label}</h2>{group.slides.map(item => <button key={item.path} className={`slide-row ${item.path === slide?.path ? "active" : ""}`} onClick={() => selectSlide(item)}><span>{item.global}</span><strong>{item.title}</strong></button>)}</section>)}</nav></section>
-      <section className="column deck-column"><div className="column-head"><span>Slides · {slide?.global} of {allSlides.length}</span></div><div className="deck-panel"><div className="stage" onDoubleClick={openPresentation}>{SlideComponent && <SlideRatio><SlideComponent /></SlideRatio>}</div><div className="thumbs">{allSlides.map(item => <button key={item.path} className={`thumb ${item.path === slide?.path ? "active" : ""}`} onClick={() => selectSlide(item)} aria-label={`Slide ${item.global}: ${item.title}`}><div className="thumb-frame"><CompleteSlidePreview component={item.component} /></div><span>{item.global}</span></button>)}</div><div className="notes-current deck-slide-notes">{slide?.notes ? <div className="slide-notes"><ReactMarkdown remarkPlugins={[remarkGfm]}>{slide.notes}</ReactMarkdown></div> : <p className="notes-empty">No notes for this slide.</p>}</div></div></section>
+      <section className="column canonical-column"><div className="column-head deck-picker"><span>Outline</span><div className="picker-stack"><Picker label="Select presentation" value={activeDeck?.path} onChange={selectDeck} options={decks.map(item => ({ value:item.path, label:item.title }))} /></div></div><div className="canonical-scroll">{sections.map(item => <article key={item.path} className={`canonical-section ${item.path === section?.path ? "active" : ""}`} onClick={() => selectSection(item)}><ReactMarkdown remarkPlugins={[remarkGfm]}>{item.markdown}</ReactMarkdown></article>)}</div></section>
+      <section className="column notes-column"><div className="column-head"><span>Slide list</span></div><nav className="slide-list slide-list-scroll">{slideGroups.map(group => <section className="slide-section-group" key={group.key}><h2 className="slide-section-label">{group.label}</h2>{group.slides.map(item => <button key={item.path} className={`slide-row ${item.path === slide?.path ? "active" : ""}`} onClick={() => selectSlide(item)}><span>{item.global}</span><strong>{item.title}</strong></button>)}</section>)}</nav></section>
+      <section className="column deck-column"><div className="column-head"><span>Slides · {slide?.global} of {allSlides.length}</span></div><div className="deck-panel"><div className="stage" onDoubleClick={openPresentation}>{SlideComponent && <DeckIdentity title={activeDeck.title}><SlideRatio><SlideComponent /></SlideRatio></DeckIdentity>}</div><div className="thumbs">{allSlides.map(item => <button key={item.path} className={`thumb ${item.path === slide?.path ? "active" : ""}`} onClick={() => selectSlide(item)} aria-label={`Slide ${item.global}: ${item.title}`}><div className="thumb-frame"><CompleteSlidePreview component={item.component} deckTitle={activeDeck.title} /></div><span>{item.global}</span></button>)}</div><div className="notes-current deck-slide-notes"><h2>Speaker notes</h2>{slide?.notes ? <div className="slide-notes"><ReactMarkdown remarkPlugins={[remarkGfm]}>{slide.notes}</ReactMarkdown></div> : <p className="notes-empty">No notes for this slide.</p>}</div></div></section>
     </div>
-    <div className="floating-actions"><button onClick={() => setSettingsOpen(true)} title="Deck style" aria-label="Deck style"><Palette size={17} /></button><button onClick={openPresentation} title="Present" aria-label="Present"><Maximize2 size={17} /></button><button onClick={exportPowerPoint} disabled={exporting} title={exporting ? "Exporting PowerPoint" : "Export PowerPoint"} aria-label={exporting ? "Exporting PowerPoint" : "Export PowerPoint"}><Download size={17} /></button></div>
-    {settingsOpen && <div className="modal-backdrop" onClick={() => setSettingsOpen(false)}><div className="style-modal" role="dialog" aria-modal="true" aria-label="Deck style settings" onClick={event => event.stopPropagation()}><div className="modal-head"><h2>Deck style</h2><button onClick={() => setSettingsOpen(false)} aria-label="Close deck style"><X size={18} /></button></div><div className="setting-group"><h3>Color palette</h3><div className="option-grid">{palettes.map(option => <button key={option} className={palette === option ? "selected" : ""} onClick={() => setPalette(option)}><span className={`palette-swatch ${option}`} /><span>{option}</span>{palette === option && <Check size={15} />}</button>)}</div></div><div className="setting-group"><h3>Typography</h3><div className="option-grid typography-options">{typographySets.map(option => <button key={option} className={typography === option ? "selected" : ""} onClick={() => setTypography(option)}><span className={`type-sample ${option}`}>Aa</span><span>{option}</span>{typography === option && <Check size={15} />}</button>)}</div></div></div></div>}
-    <div className="export-slides" aria-hidden="true">{allSlides.map(item => { const Component = item.component; return <div className="export-slide" data-export-slide={item.global} key={item.path}><SlidePlayback enabled={false} step={Number.POSITIVE_INFINITY} onMaxStepChange={ignoreBuildStep}><Component /></SlidePlayback></div>; })}</div>
-    {fullscreen && SlideComponent && <div className="fullscreen"><SlidePlayback enabled step={playbackStep} onMaxStepChange={step => setBuildMax(current => Math.max(current, step))}><SlideRatio><SlideComponent /></SlideRatio></SlidePlayback><div className="fs-controls"><button className="fs-close" onClick={() => setFullscreen(false)} aria-label="Exit presentation"><X /></button><button className="fs-prev" onClick={() => advance(-1)} aria-label="Previous part"><ChevronLeft /></button><button className="fs-next" onClick={() => advance(1)} aria-label="Next part"><ChevronRight /></button></div><div className="fs-carousel-zone" aria-label="Slide navigator"><div className="fs-carousel">{allSlides.map(item => <button key={item.path} className={`fs-thumb ${item.path === slide.path ? "active" : ""}`} onClick={() => selectSlide(item)} aria-label={`Go to slide ${item.global}: ${item.title}`}><div className="fs-thumb-frame"><CompleteSlidePreview component={item.component} /></div><span>{item.global}</span></button>)}</div></div></div>}
+    {exportMenuOpen && <div className="export-menu-dismiss" onClick={() => setExportMenuOpen(false)} aria-hidden="true" />}
+    <div className="floating-actions"><button onClick={() => setSettingsOpen(true)} title="Deck style" aria-label="Deck style"><Palette size={17} /></button><button onClick={openPresentation} title="Present" aria-label="Present"><Maximize2 size={17} /></button><span className="export-action"><button className="export-panel-trigger" onClick={() => setExportMenuOpen(open => !open)} title="Export slides" aria-label="Export slides" aria-expanded={exportMenuOpen}><Download size={17} /></button>{exportMenuOpen && <div className="export-menu" role="dialog" aria-label="Choose slides to export"><div className="export-menu-head"><span><strong>Export slides</strong><small>{exportSummary}</small></span><button className="export-menu-submit" onClick={exportPowerPoint} disabled={exporting || exportSlides.length === 0}>{exporting ? "Exporting…" : "Export"}</button></div><button className="export-select-all" onClick={toggleExportAll} role="checkbox" aria-checked={someExportSlidesSelected ? "mixed" : allExportSlidesSelected}><span className={`export-checkbox ${allExportSlidesSelected || someExportSlidesSelected ? "checked" : ""}`}>{someExportSlidesSelected ? <Minus size={13} /> : allExportSlidesSelected ? <Check size={13} /> : null}</span><span><strong>Select all</strong><small>Include all presentation content</small></span></button><div className="export-section-list">{slideGroups.map(group => { const groupPaths = group.slides.map(item => item.path); const selectedCount = groupPaths.filter(path => selectedExportPathSet.has(path)).length; const selected = selectedCount === groupPaths.length; const partial = selectedCount > 0 && !selected; return <section className="export-slide-group" key={group.key}><button className={`export-group-toggle ${selected || partial ? "selected" : ""}`} onClick={() => toggleExportGroup(groupPaths)} role="checkbox" aria-checked={partial ? "mixed" : selected}><span className={`export-checkbox ${selected || partial ? "checked" : ""}`}>{partial ? <Minus size={13} /> : selected ? <Check size={13} /> : null}</span><span className="export-section-copy"><strong>{group.label}</strong><small>{selectedCount} of {group.slides.length} selected</small></span></button><div className="export-slide-options">{group.slides.map(item => { const slideSelected = selectedExportPathSet.has(item.path); return <button key={item.path} className={slideSelected ? "selected" : ""} onClick={event => toggleExportSlide(item.path, event.shiftKey)} role="checkbox" aria-checked={slideSelected} title="Shift-click to select a range"><span className={`export-checkbox ${slideSelected ? "checked" : ""}`}>{slideSelected && <Check size={13} />}</span><span><strong>{item.global}. {item.title}</strong></span></button>; })}</div></section>; })}</div></div>}</span></div>
+    {settingsOpen && <div className="modal-backdrop" onClick={() => setSettingsOpen(false)}><div className="style-modal" role="dialog" aria-modal="true" aria-label="Deck style settings" onClick={event => event.stopPropagation()}><div className="modal-head"><div><h2>Deck style</h2><p>{activePreset ? `${activePreset.label} theme` : "Custom colors and type"}</p></div><button onClick={() => setSettingsOpen(false)} aria-label="Close deck style"><X size={18} /></button></div><div className="setting-group"><div className="setting-heading"><h3>Theme presets</h3><span>Complete design systems</span></div><div className="theme-preset-grid">{themePresets.map(preset => <button key={preset.id} className={activePreset?.id === preset.id ? "selected" : ""} onClick={() => applyThemePreset(preset)} aria-label={`Use ${preset.label} theme`} aria-pressed={activePreset?.id === preset.id}><span className={`theme-preview ${preset.palette}`} data-theme-font={preset.display} style={{ color:preset.secondary }}><i>Aa</i><b /></span><span className="theme-preset-copy"><strong>{preset.label}{preset.local ? " · Local" : ""}</strong><small>{preset.description}</small><em>{themeLabels[preset.display]} display · {themeLabels[preset.body]} body</em></span>{activePreset?.id === preset.id && <Check size={16} />}</button>)}</div></div><div className="style-divider"><span>Fine tune</span></div><div className="setting-group"><div className="setting-heading"><h3>Colors</h3><span>Edit design tokens directly</span></div><div className="color-editor-grid"><label className="color-editor"><input type="color" value={primaryColor} onChange={event => setPrimaryColor(event.target.value)} aria-label="Primary color picker" /><span><strong>Primary color</strong><small>Main text and structural elements</small></span><input key={`primary-${primaryColor}`} className="color-hex-input" defaultValue={primaryColor.toUpperCase()} onBlur={event => applyHexColor(event.target.value, setPrimaryColor)} onKeyDown={event => { if (event.key === "Enter") event.currentTarget.blur(); }} aria-label="Primary color hex" /></label><label className="color-editor"><input type="color" value={secondaryColor} onChange={event => setSecondaryColor(event.target.value)} aria-label="Secondary color picker" /><span><strong>Secondary color</strong><small>Accents, rules, and emphasis</small></span><input key={`secondary-${secondaryColor}`} className="color-hex-input" defaultValue={secondaryColor.toUpperCase()} onBlur={event => applyHexColor(event.target.value, setSecondaryColor)} onKeyDown={event => { if (event.key === "Enter") event.currentTarget.blur(); }} aria-label="Secondary color hex" /></label></div><button className="token-reset" onClick={() => { const preset = selectedPreset ?? builtInThemePresets.find(candidate => candidate.palette === palette)!; setPrimaryColor(preset.primary); setSecondaryColor(preset.secondary); }}>Reset colors to {selectedPreset?.label ?? themeLabels[palette]}</button></div><div className="setting-group"><div className="setting-heading"><h3>Typography</h3><span>Choose display and body independently</span></div><div className="type-role"><div className="type-role-head"><strong>Display style</strong><span>Headings and large statements</span></div><div className="type-choice-grid">{typographySets.map(option => <button key={option} className={displayTypography === option ? "selected" : ""} onClick={() => setDisplayTypography(option)} aria-label={`Use ${themeLabels[option]} display style`} aria-pressed={displayTypography === option}><span className={`type-sample ${option}`}>Ag</span><span><strong>{themeLabels[option]}</strong><small>{typographyDetails[option]}</small></span>{displayTypography === option && <Check size={15} />}</button>)}</div></div><div className="type-role"><div className="type-role-head"><strong>Body style</strong><span>Paragraphs, labels, and supporting text</span></div><div className="type-choice-grid">{typographySets.map(option => <button key={option} className={bodyTypography === option ? "selected" : ""} onClick={() => setBodyTypography(option)} aria-label={`Use ${themeLabels[option]} body style`} aria-pressed={bodyTypography === option}><span className={`type-sample ${option}`}>Ag</span><span><strong>{themeLabels[option]}</strong><small>{typographyDetails[option]}</small></span>{bodyTypography === option && <Check size={15} />}</button>)}</div></div></div></div></div>}
+    <div className="export-slides" aria-hidden="true">{exportSlides.map(item => { const Component = item.component; return <div className="export-slide" data-export-slide={item.global} key={item.path}><DeckIdentity title={activeDeck.title}><SlidePlayback enabled={false} step={Number.POSITIVE_INFINITY} onMaxStepChange={ignoreBuildStep}><Component /></SlidePlayback></DeckIdentity></div>; })}</div>
+    {fullscreen && SlideComponent && <div className="fullscreen"><DeckIdentity title={activeDeck.title}><SlidePlayback enabled step={playbackStep} onMaxStepChange={step => setBuildMax(current => Math.max(current, step))}><SlideRatio><SlideComponent /></SlideRatio></SlidePlayback></DeckIdentity><div className="fs-controls"><button className="fs-close" onClick={() => setFullscreen(false)} aria-label="Exit presentation"><X /></button><button className="fs-prev" onClick={() => advance(-1)} aria-label="Previous part"><ChevronLeft /></button><button className="fs-next" onClick={() => advance(1)} aria-label="Next part"><ChevronRight /></button></div><div className="fs-carousel-zone" aria-label="Slide navigator"><div className="fs-carousel">{allSlides.map(item => <button key={item.path} className={`fs-thumb ${item.path === slide.path ? "active" : ""}`} onClick={() => selectSlide(item)} aria-label={`Go to slide ${item.global}: ${item.title}`}><div className="fs-thumb-frame"><CompleteSlidePreview component={item.component} deckTitle={activeDeck.title} /></div><span>{item.global}</span></button>)}</div></div></div>}
   </main>;
 }

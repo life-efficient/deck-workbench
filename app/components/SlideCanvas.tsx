@@ -6,6 +6,11 @@ export type SlideData = { kind: "section" | "content"; title: string; kicker?: s
 
 type PlaybackState = { enabled: boolean; step: number; reportStep: (step: number) => void };
 const PlaybackContext = createContext<PlaybackState>({ enabled: false, step: Number.POSITIVE_INFINITY, reportStep: () => {} });
+const DeckIdentityContext = createContext("Presentation");
+
+export function DeckIdentity({ title, children }: { title: string; children: ReactNode }) {
+  return <DeckIdentityContext.Provider value={title}>{children}</DeckIdentityContext.Provider>;
+}
 
 export function SlidePlayback({ enabled, step, onMaxStepChange, children }: { enabled: boolean; step: number; onMaxStepChange: (step: number) => void; children: ReactNode }) {
   return <PlaybackContext.Provider value={{ enabled, step, reportStep: onMaxStepChange }}>{children}</PlaybackContext.Provider>;
@@ -13,9 +18,9 @@ export function SlidePlayback({ enabled, step, onMaxStepChange, children }: { en
 
 /** Preserve layout while revealing any slide element at a numbered build step. */
 export function Reveal({ step, children }: { step: number; children: ReactElement<{ className?: string; "aria-hidden"?: boolean }> }) {
-  const playback = useContext(PlaybackContext);
-  useEffect(() => { if (playback.enabled) playback.reportStep(step); }, [playback.enabled, playback.reportStep, step]);
-  const visible = !playback.enabled || playback.step >= step;
+  const { enabled, step: playbackStep, reportStep } = useContext(PlaybackContext);
+  useEffect(() => { if (enabled) reportStep(step); }, [enabled, reportStep, step]);
+  const visible = !enabled || playbackStep >= step;
   if (!isValidElement(children)) return children;
   return cloneElement(children, {
     className: `${children.props.className ?? ""} reveal-fragment ${visible ? "is-visible" : "is-hidden"}`.trim(),
@@ -24,11 +29,13 @@ export function Reveal({ step, children }: { step: number; children: ReactElemen
 }
 
 export function SectionSlide({ title, kicker }: { title: string; kicker: string }) {
-  return <div className="slide-canvas bg-primary"><div className="text-eyebrow text-accent">{kicker}</div><h1 className="text-h1 text-primary">{title}</h1><div className="accent-rule" /><footer className="text-caption text-secondary"><span>Canonical AI Teaching Agenda</span><span>{kicker}</span></footer></div>;
+  const deckTitle = useContext(DeckIdentityContext);
+  return <div className="slide-canvas bg-primary"><div className="text-eyebrow text-accent">{kicker}</div><h1 className="text-h1 text-primary">{title}</h1><div className="accent-rule" /><footer className="text-caption text-secondary"><span>{deckTitle}</span><span>{kicker}</span></footer></div>;
 }
 
 export function ContentSlide({ title, bullets, sectionTitle }: { title: string; bullets: string[]; sectionTitle: string }) {
-  return <div className="slide-canvas bg-primary"><div className="text-eyebrow text-accent">{sectionTitle}</div><h2 className="text-h2 text-primary">{title}</h2><ul className="text-b2 text-primary">{bullets.slice(0, 6).map((bullet, index) => <Reveal step={index + 1} key={index}><li>{bullet}</li></Reveal>)}</ul><footer className="text-caption text-secondary"><span>Canonical AI Teaching Agenda</span><span>{sectionTitle}</span></footer></div>;
+  const deckTitle = useContext(DeckIdentityContext);
+  return <div className="slide-canvas bg-primary"><div className="text-eyebrow text-accent">{sectionTitle}</div><h2 className="text-h2 text-primary">{title}</h2><ul className="text-b2 text-primary">{bullets.slice(0, 6).map((bullet, index) => <Reveal step={index + 1} key={index}><li>{bullet}</li></Reveal>)}</ul><footer className="text-caption text-secondary"><span>{deckTitle}</span><span>{sectionTitle}</span></footer></div>;
 }
 
 const SLIDE_WIDTH = 1600;
@@ -68,7 +75,8 @@ export function SlideRatio({ children, className = "" }: { children: ReactNode; 
 }
 
 function Frame({ section, title, children, className = "" }: { section: string; title: string; children: ReactNode; className?: string }) {
-  return <div className={`slide-canvas bg-primary editorial-slide ${className}`}><div className="text-eyebrow text-accent">{section}</div><h2 className="editorial-title text-primary">{title}</h2>{children}<footer className="text-caption text-secondary"><span>Applied Ethical AI</span><span>{section}</span></footer></div>;
+  const deckTitle = useContext(DeckIdentityContext);
+  return <div className={`slide-canvas bg-primary editorial-slide ${className}`}><div className="text-eyebrow text-accent">{section}</div><h2 className="editorial-title text-primary">{title}</h2>{children}<footer className="text-caption text-secondary"><span>{deckTitle}</span><span>{section}</span></footer></div>;
 }
 
 export function StatementSlide({ section, title, statement, note }: { section: string; title: string; statement: string; note?: string }) {
@@ -77,6 +85,14 @@ export function StatementSlide({ section, title, statement, note }: { section: s
 
 export function DefinitionSlide({ section, title, definition, note }: { section: string; title: string; definition: string; note?: string }) {
   return <Frame section={section} title={title} className="definition-layout"><div className="definition-body"><p>{definition}</p>{note && <small>{note}</small>}</div></Frame>;
+}
+
+export function ProductIntroSlide({ section, title, product, image, statement }: { section: string; title: string; product: string; image: string; statement: string }) {
+  return <Frame section={section} title={title} className="product-intro-layout"><div className="product-intro-body"><img className="product-screenshot" src={image} alt={`${product} work screen`} /><div className="product-intro-caption"><strong>{product}</strong><p>{statement}</p></div></div></Frame>;
+}
+
+export function ChallengeSlide({ section, number, action, instruction, prompt, link, warning, footnote }: { section: string; number: string; action: string; instruction: string; prompt?: string; link?: { label: string; href: string }; warning?: string; footnote?: string }) {
+  return <Frame section={section} title="Practical challenge" className="challenge-layout"><div className="challenge-body"><div className="challenge-number">Challenge {number}</div><h3>{action}</h3><p>{instruction}</p>{link && <a className="challenge-link" href={link.href} target="_blank" rel="noreferrer">{link.label}<span aria-hidden="true"> ↗</span></a>}{prompt && <blockquote>{prompt}</blockquote>}{warning && <div className="challenge-warning"><strong>Restart if needed</strong><span>{warning}</span></div>}{footnote && <small>{footnote}</small>}</div></Frame>;
 }
 
 export function ArtificialIntelligenceSlide({ section, title, softwareExamples, aiExamples }: { section: string; title: string; softwareExamples: string[]; aiExamples: string[] }) {
@@ -91,8 +107,12 @@ export function ProcessSlide({ section, title, steps, note }: { section: string;
   return <Frame section={section} title={title} className="process-layout"><div className="layout-center"><div className="process-row">{steps.map((step, index) => <Reveal step={index + 1} key={step}><div className="process-step"><span>{String(index + 1).padStart(2, "0")}</span><strong>{step}</strong></div></Reveal>)}</div>{note && <p className="layout-note text-secondary">{note}</p>}</div></Frame>;
 }
 
-export function ComparisonSlide({ section, title, left, right, note }: { section: string; title: string; left: { title: string; items: string[] }; right: { title: string; items: string[] }; note?: string }) {
-  return <Frame section={section} title={title} className="comparison-layout"><div className="layout-center"><div className="comparison-grid"><Reveal step={1}><div><h3>{left.title}</h3>{left.items.map(item => <p key={item}>{item}</p>)}</div></Reveal><Reveal step={2}><div><h3>{right.title}</h3>{right.items.map(item => <p key={item}>{item}</p>)}</div></Reveal></div>{note && <p className="layout-note text-secondary">{note}</p>}</div></Frame>;
+export function ComparisonSlide({ section, title, left, right, conclusion, note }: { section: string; title: string; left: { title: string; items: string[] }; right: { title: string; items: string[] }; conclusion?: string; note?: string }) {
+  return <Frame section={section} title={title} className="comparison-layout"><div className="layout-center"><div className="comparison-grid"><Reveal step={1}><div><h3>{left.title}</h3>{left.items.map(item => <p key={item}>{item}</p>)}</div></Reveal><Reveal step={2}><div><h3>{right.title}</h3>{right.items.map(item => <p key={item}>{item}</p>)}</div></Reveal></div>{conclusion && <Reveal step={3}><p className="comparison-conclusion">{conclusion}</p></Reveal>}{note && <p className="layout-note text-secondary">{note}</p>}</div></Frame>;
+}
+
+export function BrowserLimitsSlide({ section, title, statement, items, conclusion }: { section: string; title: string; statement: string; items: string[]; conclusion: string }) {
+  return <Frame section={section} title={title} className="browser-limits-layout"><div className="browser-limits-body"><Reveal step={1}><p className="browser-limits-statement">{statement}</p></Reveal><div className="browser-limits-list">{items.map((item, index) => <Reveal step={index + 2} key={item}><div><span>{String(index + 1).padStart(2, "0")}</span><p>{item}</p></div></Reveal>)}</div><Reveal step={items.length + 2}><p className="browser-limits-conclusion">{conclusion}</p></Reveal></div></Frame>;
 }
 
 export const MODERN_AI_STACK = ["Artificial intelligence", "Models", "Machine learning", "Neural networks", "Deep learning", "Transformers", "Large language models", "Agents", "Harnesses"];
@@ -105,6 +125,39 @@ export function StackSlide({ section, title, layers, allLayers = layers, rail, r
 
 export function GridSlide({ section, title, items, note }: { section: string; title: string; items: { title: string; body: string }[]; note?: string }) {
   return <Frame section={section} title={title} className="grid-layout"><div className="layout-center"><div className="idea-grid">{items.map((item, index) => <Reveal step={index + 1} key={item.title}><div><span>{String(index + 1).padStart(2, "0")}</span><h3>{item.title}</h3><p>{item.body}</p></div></Reveal>)}</div>{note && <p className="layout-note text-secondary">{note}</p>}</div></Frame>;
+}
+
+export function PersonalizationSlide({ section, title, image, imageAlt = "Personalization system prompt settings", secondaryImage, secondaryImageAlt = "Secondary settings screenshot", items }: { section: string; title: string; image?: string; imageAlt?: string; secondaryImage?: string; secondaryImageAlt?: string; items: { title: string; body: string }[] }) {
+  return <Frame section={section} title={title} className="personalization-layout"><div className="personalization-body"><div className="personalization-visual">{image && secondaryImage ? <div className="personalization-image-pair"><img src={image} alt={imageAlt} /><img src={secondaryImage} alt={secondaryImageAlt} /></div> : image ? <img src={image} alt={imageAlt} /> : <div className="personalization-placeholder"><span>Screenshot</span><strong>Personalization system prompt</strong><small>Ready for the supplied interface capture</small></div>}</div><div className="personalization-guidelines">{items.map((item, index) => <Reveal step={index + 1} key={item.title}><article><span>{String(index + 1).padStart(2, "0")}</span><div><h3>{item.title}</h3><p>{item.body}</p></div></article></Reveal>)}</div></div></Frame>;
+}
+
+export function ModelSettingsSlide({ section, title, settings, note }: { section: string; title: string; settings: { title: string; body: string; image: string; imageAlt: string }[]; note: string }) {
+  return <Frame section={section} title={title} className="model-settings-layout"><div className="model-settings-grid">{settings.map((setting, index) => <Reveal step={index + 1} key={setting.title}><article className="model-setting"><div className="model-setting-visual"><img src={setting.image} alt={setting.imageAlt} /></div><div className="model-setting-copy"><span>{String(index + 1).padStart(2, "0")}</span><h3>{setting.title}</h3><p>{setting.body}</p></div></article></Reveal>)}</div><p className="model-settings-note text-secondary">{note}</p></Frame>;
+}
+
+export function ConnectedAppsSlide({ section, title, apps, statement }: { section: string; title: string; apps: { title: string; prompt: string; icon: string; iconAlt: string }[]; statement: string }) {
+  return <Frame section={section} title={title} className="connected-apps-layout"><div className="connected-apps-flow"><div className="connected-apps-grid">{apps.map((app, index) => <Reveal step={index + 1} key={app.title}><figure><div className="connected-app-icon"><img src={app.icon} alt={app.iconAlt} /></div><figcaption><h3>{app.title}</h3><blockquote>“{app.prompt}”</blockquote></figcaption></figure></Reveal>)}</div><Reveal step={apps.length + 1}><div className="connected-apps-interface"><small>Your AI</small><strong>{statement}</strong></div></Reveal></div></Frame>;
+}
+
+export function AutomationDefinitionSlide({ section, title, definition, items }: { section: string; title: string; definition: string; items: string[] }) {
+  return <Frame section={section} title={title} className="automation-definition-layout"><div className="automation-definition-body"><p>{definition}</p><ul>{items.map((item, index) => <Reveal step={index + 1} key={item}><li>{item}</li></Reveal>)}</ul></div></Frame>;
+}
+
+export function DemonstrationSlide({ section, title, primary, alternatives, layout = "side-by-side" }: { section: string; title: string; primary: { kicker: string; title: string; description: string; prompt: string }; alternatives: { title: string; description: string; prompt: string }[]; layout?: "side-by-side" | "stacked" }) {
+  return <Frame section={section} title={title} className={`demonstration-layout demonstration-layout-${layout}`}><div className="demonstration-body"><Reveal step={1}><article className="demonstration-primary"><span>{primary.kicker}</span><h3>{primary.title}</h3><p>{primary.description}</p><blockquote>{primary.prompt}</blockquote></article></Reveal><aside className="demonstration-alternatives"><div className="demonstration-label">Two more demonstrations</div>{alternatives.map((item, index) => <Reveal step={index + 2} key={item.title}><article><h3>{item.title}</h3><p>{item.description}</p><blockquote>{item.prompt}</blockquote></article></Reveal>)}</aside></div></Frame>;
+}
+
+export function DiscussionSlide({ eyebrow, title = "Questions and discussion", prompts, footer }: { eyebrow: string; title?: string; prompts: string[]; footer: string }) {
+  const deckTitle = useContext(DeckIdentityContext);
+  return <div className="slide-canvas bg-primary deck-cover deck-outro deck-discussion"><div className="cover-copy"><div className="text-eyebrow text-accent">{eyebrow}</div><h1 className="text-primary">{title}</h1><ul className="discussion-prompts">{prompts.map((prompt, index) => <Reveal step={index + 1} key={prompt}><li>{prompt}</li></Reveal>)}</ul></div><footer className="text-caption text-secondary"><span>{deckTitle}</span><span>{footer}</span></footer></div>;
+}
+
+export function SkillDefinitionSlide({ section, title, statement, visuals }: { section: string; title: string; statement: string; visuals: { label: string; image?: string }[] }) {
+  return <Frame section={section} title={title} className="skill-definition-layout"><p className="skill-definition-lead">{statement}</p><div className="skill-definition-visuals">{visuals.map((visual, index) => <Reveal step={index + 1} key={visual.label}><figure>{visual.image ? <img src={visual.image} alt={visual.label} /> : <div className="skill-visual-placeholder"><span>Screenshot</span><strong>{visual.label}</strong><small>Ready for the supplied interface capture</small></div>}<figcaption>{visual.label}</figcaption></figure></Reveal>)}</div></Frame>;
+}
+
+export function ChecklistSlide({ section, title, items, note }: { section: string; title: string; items: { title: string; body: string }[]; note?: string }) {
+  return <Frame section={section} title={title} className="checklist-layout"><div className="framework-checklist">{items.map((item, index) => <Reveal step={index + 1} key={item.title}><article><span aria-hidden="true">✓</span><div><h3>{item.title}</h3><p>{item.body}</p></div></article></Reveal>)}</div>{note && <p className="layout-note text-secondary">{note}</p>}</Frame>;
 }
 
 export function EthicalPrinciplesSlide({ section, title, lead, principles }: { section: string; title: string; lead: string; principles: { title: string; body: string }[] }) {
@@ -150,6 +203,11 @@ export function HarnessDefinitionSlide({ section, title, products, items }: { se
 
 export function LoopSlide({ section, title, center, steps, checkpoint }: { section: string; title: string; center: string; steps: string[]; checkpoint?: string }) {
   return <Frame section={section} title={title} className="loop-layout"><div className="loop-ring"><div className="loop-center">{center}</div>{steps.map((step, index) => <div className={`loop-node node-${index + 1}`} key={step}><span>{index + 1}</span>{step}</div>)}</div>{checkpoint && <div className="checkpoint">{checkpoint}</div>}</Frame>;
+}
+
+export function SkillImprovementFlowSlide({ section, title, steps, patience }: { section: string; title: string; steps: { define: string; use: string; notice: string; instruct: string; update: string }; patience: string }) {
+  const card = (className: string, number: string, label: string, step: number) => <Reveal step={step}><article className={`skill-flow-card ${className}`}><span>{number}</span><strong>{label}</strong></article></Reveal>;
+  return <Frame section={section} title={title} className="skill-improvement-flow-layout"><div className="skill-improvement-flow"><Reveal step={2}><div className="skill-flow-arrow arrow-define-use" aria-hidden="true">→</div></Reveal><Reveal step={3}><div className="skill-flow-arrow arrow-use-notice" aria-hidden="true">→</div></Reveal><Reveal step={4}><div className="skill-flow-arrow arrow-notice-instruct" aria-hidden="true">↓</div></Reveal><Reveal step={5}><div className="skill-flow-arrow arrow-instruct-update" aria-hidden="true">←</div></Reveal><Reveal step={5}><div className="skill-flow-arrow arrow-update-use" aria-hidden="true">↑</div></Reveal>{card("card-define", "01", steps.define, 1)}{card("card-use", "02", steps.use, 2)}{card("card-notice", "03", steps.notice, 3)}{card("card-instruct", "04", steps.instruct, 4)}{card("card-update", "05", steps.update, 5)}</div><Reveal step={6}><p className="skill-improvement-patience">{patience}</p></Reveal></Frame>;
 }
 
 export function TimelineSlide({ section, title, events }: { section: string; title: string; events: { date: string; title: string; detail: string }[] }) {

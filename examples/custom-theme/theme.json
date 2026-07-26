@@ -1,0 +1,10 @@
+{
+  "id": "custom-theme",
+  "label": "Custom Theme",
+  "description": "A generic starting point for a local presentation theme.",
+  "palette": "paper",
+  "primary": "#18212b",
+  "secondary": "#d4572e",
+  "display": "modern",
+  "body": "modern"
+}

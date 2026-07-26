@@ -42,6 +42,10 @@ next-env.d.ts
 /outputs/
 /work/
 
-# Private or external deck repositories linked into the local workbench.
-/decks/010-applied-ethical-ai
-/decks/030-ai-ethics-canonical
+# User-defined themes are local by default and may contain private brand details.
+/local-themes/
+
+# Private or external deck content linked into the local workbench.
+/decks/*
+!/decks/020-demo-ai-literacy/
+!/decks/020-demo-ai-literacy/**
