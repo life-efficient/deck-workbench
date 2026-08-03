@@ -2,6 +2,8 @@
 
 Deck Workbench treats the filesystem as the source of truth. Edit Markdown and TSX in your code editor or with an agent; keep the development server open to review the result through hot reload.
 
+Each deck can also be opened directly at `/decks/<deck-folder-name>`. The workbench remembers the most recently viewed deck and slide in browser local storage, and restores that selection when you reopen the root URL. A direct deck URL takes precedence over the saved selection.
+
 ## Start from the bundled demo
 
 The fastest reliable starting point is `decks/020-demo-ai-literacy`. Copy it into a separate repository, give it a new ordered folder name, and then clone or link that repository under `decks/`.

@@ -27,7 +27,7 @@ type Deck = { path: string; root: string; order: number; title: string; outline:
 const palettes: Palette[] = ["paper", "bio", "ink", "ocean"];
 const typographySets: Typography[] = ["modern", "editorial", "technical"];
 const themeStorageKey = "deck-workbench:themes:v1";
-const selectionStorageKey = "deck-workbench:selection:v1";
+const selectionStorageKey = "deck-workbench:selection:v2";
 const themeLabels: Record<Palette | Typography, string> = {
   paper: "Paper",
   bio: "Bio",
@@ -76,14 +76,14 @@ function saveStoredTheme(path: string, theme: StoredTheme) {
 }
 function readStoredSelection(): StoredSelection | undefined {
   try {
-    const parsed = JSON.parse(window.sessionStorage.getItem(selectionStorageKey) ?? "null") as unknown;
+    const parsed = JSON.parse(window.localStorage.getItem(selectionStorageKey) ?? "null") as unknown;
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return undefined;
     const selection = parsed as Partial<StoredSelection>;
     return typeof selection.deckPath === "string" && typeof selection.slidePath === "string" ? { deckPath: selection.deckPath, slidePath: selection.slidePath } : undefined;
   } catch { return undefined; }
 }
 function saveStoredSelection(deckPath: string, slidePath: string) {
-  try { window.sessionStorage.setItem(selectionStorageKey, JSON.stringify({ deckPath, slidePath })); } catch { /* Browser storage may be unavailable. */ }
+  try { window.localStorage.setItem(selectionStorageKey, JSON.stringify({ deckPath, slidePath })); } catch { /* Browser storage may be unavailable. */ }
 }
 
 const deckSlideModules = import.meta.glob("/decks/*/section-notes/**/slides/**/Slide.tsx", { eager: true }) as Record<string, SlideModule>;
@@ -221,6 +221,17 @@ function slidesForDeck(deck: Deck) {
 function initialExportPaths(deck: Deck) {
   return deck.defaultExportSlidePaths ?? slidesForDeck(deck).map(slide => slide.path);
 }
+function deckFolder(deck: Deck) { return deck.root.split("/").at(-1) ?? ""; }
+function deckVariant(deck: Deck) { return deck.path.split("#").at(-1) ?? ""; }
+function deckFromRoute(decks: Deck[], folder: string | null, variant: string | null) {
+  const candidates = decks.filter(deck => deckFolder(deck) === folder);
+  return candidates.find(deck => deckVariant(deck) === variant) ?? candidates[0];
+}
+function deckRoute(deck: Deck, decks: Deck[]) {
+  const candidates = decks.filter(candidate => candidate.root === deck.root);
+  const query = candidates[0]?.path === deck.path ? "" : `?variant=${encodeURIComponent(deckVariant(deck))}`;
+  return `/decks/${encodeURIComponent(deckFolder(deck))}${query}`;
+}
 
 function CompleteSlidePreview({ component: Component, deckTitle }: { component: ComponentType; deckTitle: string }) {
   return <DeckIdentity title={deckTitle}><SlidePlayback enabled={false} step={Number.POSITIVE_INFINITY} onMaxStepChange={ignoreBuildStep}><div className="complete-slide-preview"><div className="complete-slide-preview-canvas"><Component /></div></div></SlidePlayback></DeckIdentity>;
@@ -231,9 +242,9 @@ function Picker({ label, value, options, onChange }: { label: string; value: str
   return <Select value={value} onValueChange={onChange}><SelectTrigger aria-label={label}><SelectValue>{selected?.label}</SelectValue></SelectTrigger><SelectContent>{options.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent></Select>;
 }
 
-export function DeckWorkbench() {
+export function DeckWorkbench({ initialDeckFolder }: { initialDeckFolder?: string } = {}) {
   const decks = useMemo(buildDecks, []);
-  const [deckPath, setDeckPath] = useState(decks[0]?.path ?? "");
+  const [deckPath, setDeckPath] = useState(() => deckFromRoute(decks, initialDeckFolder ?? null, null)?.path ?? decks[0]?.path ?? "");
   const activeDeck = decks.find(item => item.path === deckPath) ?? decks[0];
   const initialTheme = defaultTheme(activeDeck?.theme ?? { palette:"paper", typography:"modern" });
   const sections = activeDeck?.sections ?? [];
@@ -279,24 +290,30 @@ export function DeckWorkbench() {
 
   /* eslint-disable react-hooks/set-state-in-effect */
   useLayoutEffect(() => {
-    const stored = readStoredSelection();
-    const storedDeck = stored ? decks.find(item => item.path === stored.deckPath) : undefined;
-    if (storedDeck) {
-      const storedSlides = [storedDeck.intro, ...storedDeck.preOutline, ...storedDeck.sections.flatMap(item => item.slides), ...storedDeck.preOutro, storedDeck.outro];
-      const storedSlide = storedSlides.find(item => item.path === stored.slidePath);
+    const requestedDeck = deckFromRoute(decks, initialDeckFolder ?? null, new URLSearchParams(window.location.search).get("variant"));
+    const stored = requestedDeck ? undefined : readStoredSelection();
+    const selectedDeck = requestedDeck ?? (stored ? decks.find(item => item.path === stored.deckPath) : undefined);
+    if (selectedDeck) {
+      const storedSlides = [selectedDeck.intro, ...selectedDeck.preOutline, ...selectedDeck.sections.flatMap(item => item.slides), ...selectedDeck.preOutro, selectedDeck.outro];
+      const storedSlide = storedSlides.find(item => item.path === stored?.slidePath);
       if (storedSlide) {
-        const storedSection = storedDeck.sections.find(item => item.slides.some(candidate => candidate.path === storedSlide.path));
-        setDeckPath(storedDeck.path);
+        const storedSection = selectedDeck.sections.find(item => item.slides.some(candidate => candidate.path === storedSlide.path));
+        setDeckPath(selectedDeck.path);
         setSlidePath(storedSlide.path);
-        setSectionPath(storedSection?.path ?? storedDeck.sections[0]?.path ?? "");
-        setSelectedExportSlidePaths(initialExportPaths(storedDeck));
+        setSectionPath(storedSection?.path ?? selectedDeck.sections[0]?.path ?? "");
+        setSelectedExportSlidePaths(initialExportPaths(selectedDeck));
+      } else {
+        setDeckPath(selectedDeck.path);
+        setSlidePath(selectedDeck.intro.path);
+        setSectionPath(selectedDeck.sections[0]?.path ?? "");
+        setSelectedExportSlidePaths(initialExportPaths(selectedDeck));
       }
     }
     setSelectionReady(true);
-  }, [decks]);
+  }, [decks, initialDeckFolder]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
-  function selectDeck(nextPath: string) { const next = decks.find(item => item.path === nextPath) ?? decks[0]; setThemeReadyForDeck(""); setDeckPath(next.path); setSectionPath(next.sections[0]?.path ?? ""); setSlidePath(next.intro.path); setSelectedExportSlidePaths(initialExportPaths(next)); setLastExportSelectedPath(null); setExportMenuOpen(false); applyTheme(defaultTheme(next.theme)); resetBuild(); }
+  function selectDeck(nextPath: string, updateUrl = true) { const next = decks.find(item => item.path === nextPath) ?? decks[0]; setThemeReadyForDeck(""); setDeckPath(next.path); setSectionPath(next.sections[0]?.path ?? ""); setSlidePath(next.intro.path); setSelectedExportSlidePaths(initialExportPaths(next)); setLastExportSelectedPath(null); setExportMenuOpen(false); applyTheme(defaultTheme(next.theme)); resetBuild(); if (updateUrl) window.history.pushState({}, "", deckRoute(next, decks)); }
   function resetBuild(fromEnd = false) { setBuildStep(0); setBuildMax(0); setEnterAtEnd(fromEnd); }
   function selectSection(next: Section) { setSectionPath(next.path); setSlidePath(next.slides[0]?.path ?? ""); resetBuild(); }
   function selectSlide(next: Slide) { setSlidePath(next.path); resetBuild(); const parent = sections.find(item => item.slides.some(candidate => candidate.path === next.path)); if (parent) setSectionPath(parent.path); }
@@ -358,6 +375,24 @@ export function DeckWorkbench() {
     if (!selectionReady || !activeDeck?.path || !slide?.path) return;
     saveStoredSelection(activeDeck.path, slide.path);
   }, [selectionReady, activeDeck?.path, slide?.path]);
+
+  useEffect(() => {
+    function restoreRoute() {
+      const next = deckFromRoute(decks, window.location.pathname.split("/").filter(Boolean).at(-1) ?? null, new URLSearchParams(window.location.search).get("variant"));
+      if (next && next.path !== activeDeck?.path) {
+        setThemeReadyForDeck("");
+        setDeckPath(next.path);
+        setSectionPath(next.sections[0]?.path ?? "");
+        setSlidePath(next.intro.path);
+        setSelectedExportSlidePaths(initialExportPaths(next));
+        setLastExportSelectedPath(null);
+        setExportMenuOpen(false);
+        resetBuild();
+      }
+    }
+    window.addEventListener("popstate", restoreRoute);
+    return () => window.removeEventListener("popstate", restoreRoute);
+  }, [decks, activeDeck?.path]);
 
   useEffect(() => {
     function keys(event: KeyboardEvent) {
