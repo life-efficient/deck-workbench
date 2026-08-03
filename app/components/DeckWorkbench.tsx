@@ -291,6 +291,10 @@ export function DeckWorkbench({ initialDeckFolder }: { initialDeckFolder?: strin
   /* eslint-disable react-hooks/set-state-in-effect */
   useLayoutEffect(() => {
     const requestedDeck = deckFromRoute(decks, initialDeckFolder ?? null, new URLSearchParams(window.location.search).get("variant"));
+    if (initialDeckFolder && !requestedDeck) {
+      window.location.replace("/decks");
+      return;
+    }
     const stored = requestedDeck ? undefined : readStoredSelection();
     const selectedDeck = requestedDeck ?? (stored ? decks.find(item => item.path === stored.deckPath) : undefined);
     if (selectedDeck) {

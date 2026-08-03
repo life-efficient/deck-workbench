@@ -109,6 +109,7 @@ test("fixed-ratio React slides, themes, and fullscreen controls are present", as
   assert.match(component, /deck-workbench:themes:v1/); assert.match(component, /window\.localStorage\.getItem/); assert.match(component, /window\.localStorage\.setItem/); assert.match(component, /themeReadyForDeck/); assert.match(component, /saveStoredTheme/);
   assert.match(component, /deck-workbench:selection:v2/); assert.match(component, /window\.localStorage\.getItem/); assert.match(component, /window\.localStorage\.setItem/); assert.match(component, /selectionReady/); assert.match(component, /saveStoredSelection/);
   assert.match(component, /deckRoute/); assert.match(component, /window\.history\.pushState/); assert.match(component, /popstate/);
+  assert.match(component, /window\.location\.replace\("\/decks"\)/);
   assert.match(component, /data-deck-display-font/); assert.match(component, /data-deck-body-font/); assert.match(component, /setPrimaryColor/); assert.match(component, /setSecondaryColor/);
   assert.match(component, /buildStep < buildMax/); assert.match(component, /SlidePlayback enabled/); assert.match(component, /advance\(-1\)/);
   assert.match(component, /toPng/); assert.match(component, /data-export-slide/); assert.match(component, /enabled=\{false\}/); assert.match(component, /page\.addImage/);
