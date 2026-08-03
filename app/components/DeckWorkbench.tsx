@@ -292,7 +292,8 @@ export function DeckWorkbench({ initialDeckFolder }: { initialDeckFolder?: strin
   useLayoutEffect(() => {
     const requestedDeck = deckFromRoute(decks, initialDeckFolder ?? null, new URLSearchParams(window.location.search).get("variant"));
     if (initialDeckFolder && !requestedDeck) {
-      window.location.replace("/decks");
+      const firstDeck = decks[0];
+      if (firstDeck) window.location.replace(deckRoute(firstDeck, decks));
       return;
     }
     const stored = requestedDeck ? undefined : readStoredSelection();

@@ -2,7 +2,7 @@
 
 Deck Workbench treats the filesystem as the source of truth. Edit Markdown and TSX in your code editor or with an agent; keep the development server open to review the result through hot reload.
 
-Each deck can also be opened directly at `/decks/<deck-folder-name>`. The `/decks` route opens the workbench with the saved selection, and an unknown deck-folder URL redirects there. The workbench remembers the most recently viewed deck and slide in browser local storage; a direct deck URL takes precedence over that saved selection.
+Each deck can also be opened directly at `/decks/<deck-folder-name>`. The `/decks` route opens the workbench with the saved selection, while an unknown deck-folder URL redirects to the first available deck. The workbench remembers the most recently viewed deck and slide in browser local storage; a direct deck URL takes precedence over that saved selection.
 
 ## Start from the bundled demo
 
