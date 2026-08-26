@@ -296,11 +296,11 @@ export function DeckWorkbench({ initialDeckFolder }: { initialDeckFolder?: strin
       if (firstDeck) window.location.replace(deckRoute(firstDeck, decks));
       return;
     }
-    const stored = requestedDeck ? undefined : readStoredSelection();
+    const stored = readStoredSelection();
     const selectedDeck = requestedDeck ?? (stored ? decks.find(item => item.path === stored.deckPath) : undefined);
     if (selectedDeck) {
       const storedSlides = [selectedDeck.intro, ...selectedDeck.preOutline, ...selectedDeck.sections.flatMap(item => item.slides), ...selectedDeck.preOutro, selectedDeck.outro];
-      const storedSlide = storedSlides.find(item => item.path === stored?.slidePath);
+      const storedSlide = stored?.deckPath === selectedDeck.path ? storedSlides.find(item => item.path === stored.slidePath) : undefined;
       if (storedSlide) {
         const storedSection = selectedDeck.sections.find(item => item.slides.some(candidate => candidate.path === storedSlide.path));
         setDeckPath(selectedDeck.path);

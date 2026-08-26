@@ -125,6 +125,12 @@ test("fixed-ratio React slides, themes, and fullscreen controls are present", as
   assert.match(css, /\.fs-thumb-frame \{[^}]*position:relative/);
 });
 
+test("direct deck routes preserve the saved slide for that same deck", async () => {
+  const component = await readFile(new URL("../app/components/DeckWorkbench.tsx", import.meta.url), "utf8");
+  assert.match(component, /const stored = readStoredSelection\(\);/);
+  assert.match(component, /stored\?\.deckPath === selectedDeck\.path \? storedSlides\.find\(item => item\.path === stored\.slidePath\) : undefined/);
+});
+
 test("shared layouts use numbered progressive reveal fragments", async () => {
   const [canvas, css] = await Promise.all([readFile(new URL("../app/components/SlideCanvas.tsx", import.meta.url), "utf8"), readFile(new URL("../app/globals.css", import.meta.url), "utf8")]);
   assert.match(canvas, /DeckIdentityContext/);
