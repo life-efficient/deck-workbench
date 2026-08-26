@@ -135,6 +135,10 @@ export function ModelSettingsSlide({ section, title, settings, note }: { section
   return <Frame section={section} title={title} className="model-settings-layout"><div className="model-settings-grid">{settings.map((setting, index) => <Reveal step={index + 1} key={setting.title}><article className="model-setting"><div className="model-setting-visual"><img src={setting.image} alt={setting.imageAlt} /></div><div className="model-setting-copy"><span>{String(index + 1).padStart(2, "0")}</span><h3>{setting.title}</h3><p>{setting.body}</p></div></article></Reveal>)}</div><p className="model-settings-note text-secondary">{note}</p></Frame>;
 }
 
+export function ModelChoiceSlide({ section, title, lead, points, image, imageAlt, source }: { section: string; title: string; lead: string; points: string[]; image: string; imageAlt: string; source: string }) {
+  return <Frame section={section} title={title} className="model-choice-layout"><div className="model-choice-body"><aside className="model-choice-context"><p className="model-choice-lead">{lead}</p><div className="model-choice-points">{points.map((point, index) => <div key={point}><span>{String(index + 1).padStart(2, "0")}</span><p>{point}</p></div>)}</div></aside><figure className="model-choice-figure"><img src={image} alt={imageAlt} /><figcaption>{source}</figcaption></figure></div></Frame>;
+}
+
 export function ConnectedAppsSlide({ section, title, apps, statement }: { section: string; title: string; apps: { title: string; prompt: string; icon: string; iconAlt: string }[]; statement: string }) {
   return <Frame section={section} title={title} className="connected-apps-layout"><div className="connected-apps-flow"><div className="connected-apps-grid">{apps.map((app, index) => <Reveal step={index + 1} key={app.title}><figure><div className="connected-app-icon"><img src={app.icon} alt={app.iconAlt} /></div><figcaption><h3>{app.title}</h3><blockquote>“{app.prompt}”</blockquote></figcaption></figure></Reveal>)}</div><Reveal step={apps.length + 1}><div className="connected-apps-interface"><small>Your AI</small><strong>{statement}</strong></div></Reveal></div></Frame>;
 }
